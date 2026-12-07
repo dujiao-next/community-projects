@@ -1,0 +1,3294 @@
+diff --git a/frontend/admin/src/i18n/index.ts b/frontend/admin/src/i18n/index.ts
+index 407e0a6..97f4c61 100644
+--- a/frontend/admin/src/i18n/index.ts
++++ b/frontend/admin/src/i18n/index.ts
+@@ -3205,6 +3205,8 @@ const messages = {
+           vaultModeDesc: '靛蓝暗色科技风，圆体排版，主打数字礼券质感',
+           atelierMode: '精密科技',
+           atelierModeDesc: '悬浮胶囊导航、命令搜索中枢、Bento 展位与实时回执式数字商店',
++          bentoMode: 'Ledger',
++          bentoModeDesc: '三栏目录、快捷搜索与查单侧栏',
+           layoutTitle: '商品布局',
+           layoutSubtitle: '选择经典与精密科技模板下商品列表的排列方式',
+           cardMode: '卡片模式',
+@@ -7929,6 +7931,8 @@ const messages = {
+           vaultModeDesc: '靛藍暗色科技風，圓體排版，主打數位禮券質感',
+           atelierMode: '精密科技',
+           atelierModeDesc: '懸浮膠囊導航、命令檢索中樞、Bento 展位與即時回執式數位商店',
++          bentoMode: 'Ledger',
++          bentoModeDesc: '三欄目錄、快速搜尋與查單側欄',
+           layoutTitle: '商品佈局',
+           layoutSubtitle: '選擇經典與精密科技模板下商品列表的排列方式',
+           cardMode: '卡片模式',
+@@ -12653,6 +12657,8 @@ const messages = {
+           vaultModeDesc: 'Indigo dark-tech look with rounded type, tuned for a digital-voucher feel',
+           atelierMode: 'Prism Tech',
+           atelierModeDesc: 'Floating dock nav, command search hub, Bento showcase & live receipt checkout',
++          bentoMode: 'Ledger',
++          bentoModeDesc: 'Three-column catalog, quick search, and an order lookup sidebar',
+           layoutTitle: 'Product Layout',
+           layoutSubtitle: 'Choose how the product list is arranged in the Classic and Prism Tech templates',
+           cardMode: 'Card Mode',
+diff --git a/frontend/admin/src/views/admin/Settings.vue b/frontend/admin/src/views/admin/Settings.vue
+index 08cdef7..ddc8c78 100644
+--- a/frontend/admin/src/views/admin/Settings.vue
++++ b/frontend/admin/src/views/admin/Settings.vue
+@@ -220,7 +220,7 @@ const form = reactive({
+   },
+   scripts: [] as SiteScriptItem[],
+   footer_links: [] as FooterLinkItem[],
+-  storefront_template: 'classic' as 'classic' | 'vault' | 'atelier',
++  storefront_template: 'classic' as 'classic' | 'vault' | 'atelier' | 'bento',
+   template_mode: 'card' as 'card' | 'list',
+ })
+ 
+@@ -459,7 +459,7 @@ const fetchSettings = async () => {
+       form.template_mode = rawTemplateMode === 'list' ? 'list' : 'card'
+ 
+       const rawStorefrontTemplate = String(data.storefront_template || 'classic').trim()
+-      form.storefront_template = rawStorefrontTemplate === 'vault' || rawStorefrontTemplate === 'atelier'
++      form.storefront_template = rawStorefrontTemplate === 'vault' || rawStorefrontTemplate === 'atelier' || rawStorefrontTemplate === 'bento'
+         ? rawStorefrontTemplate
+         : 'classic'
+     }
+@@ -1143,7 +1143,7 @@ onMounted(() => {
+ 
+       <!-- Template Mode Tab -->
+       <TabsContent value="template" :forceMount="true" v-show="currentTab === 'template'" class="space-y-6 mt-0">
+-      <!-- Storefront theme: classic / vault / atelier -->
++      <!-- Storefront theme -->
+       <div class="rounded-xl border border-border bg-card">
+         <div class="flex flex-col gap-3 border-b border-border bg-muted/40 px-6 py-4">
+           <div>
+@@ -1152,7 +1152,7 @@ onMounted(() => {
+           </div>
+         </div>
+         <div class="px-6 py-6">
+-          <RadioGroup v-model="form.storefront_template" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
++          <RadioGroup v-model="form.storefront_template" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+             <!-- Classic -->
+             <Label
+               class="relative flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 p-6 transition-all"
+@@ -1230,6 +1230,31 @@ onMounted(() => {
+                 </svg>
+               </div>
+             </Label>
++            <Label
++              class="relative flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 p-6 transition-all"
++              :class="form.storefront_template === 'bento'
++                ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
++                : 'border-border hover:border-muted-foreground/30'"
++            >
++              <RadioGroupItem value="bento" class="sr-only" />
++              <div class="flex h-16 w-16 items-center justify-center rounded-xl" :class="form.storefront_template === 'bento' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'">
++                <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
++                  <rect x="3" y="4" width="18" height="4" rx="1" />
++                  <rect x="3" y="10" width="4" height="10" rx="1" />
++                  <rect x="9" y="10" width="6" height="10" rx="1" />
++                  <rect x="17" y="10" width="4" height="10" rx="1" />
++                </svg>
++              </div>
++              <div class="text-center">
++                <div class="font-semibold" :class="form.storefront_template === 'bento' ? 'text-primary' : ''">{{ t('admin.settings.template.bentoMode') }}</div>
++                <div class="mt-1 text-xs text-muted-foreground">{{ t('admin.settings.template.bentoModeDesc') }}</div>
++              </div>
++              <div v-if="form.storefront_template === 'bento'" class="absolute right-3 top-3">
++                <svg class="h-5 w-5 text-primary" fill="currentColor" viewBox="0 0 20 20">
++                  <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
++                </svg>
++              </div>
++            </Label>
+           </RadioGroup>
+         </div>
+       </div>
+diff --git a/frontend/user/src/App.vue b/frontend/user/src/App.vue
+index 75c0c67..ff163cc 100644
+--- a/frontend/user/src/App.vue
++++ b/frontend/user/src/App.vue
+@@ -1,5 +1,5 @@
+ <template>
+-  <div id="app" class="min-h-screen bg-background text-foreground flex flex-col">
++  <div id="app" :data-storefront="isBentoStorefront ? 'bento' : undefined" :class="isBentoStorefront ? 'min-h-screen flex flex-col selection:bg-[#FF4F17]/15 selection:text-[#FF4F17]' : 'min-h-screen bg-background text-foreground flex flex-col'">
+     <!-- 首次访问还不知道站点用哪套模板时先不渲染外壳，等配置返回（见 shellReady） -->
+     <template v-if="shellReady">
+       <!-- vault 模板：自带顶栏/页脚的外壳包裹页面（控制台仍走下方分支） -->
+@@ -24,6 +24,14 @@
+         </ErrorBoundary>
+       </AtelierLayout>
+ 
++      <BentoLayout v-else-if="isBentoStorefront">
++        <ErrorBoundary>
++          <RouterView v-slot="{ Component }">
++            <component :is="Component" />
++          </RouterView>
++        </ErrorBoundary>
++      </BentoLayout>
++
+       <!-- classic 模板 / 分销控制台（保持原有结构不变） -->
+       <template v-else>
+         <Navbar v-if="!isResellerConsole" />
+@@ -43,7 +51,7 @@
+     </template>
+ 
+     <Loading :loading="appStore.loading" />
+-    <Toast />
++    <Toast v-if="!isBentoStorefront" />
+     <ConfirmDialog />
+   </div>
+ </template>
+@@ -65,6 +73,7 @@ import MobileBottomNav from './components/MobileBottomNav.vue'
+ // 独立模板外壳按需加载，classic 用户不会拉取其 chunk/样式
+ const VaultLayout = defineAsyncComponent(() => import('./templates/vault/layout/VaultLayout.vue'))
+ const AtelierLayout = defineAsyncComponent(() => import('./templates/atelier/layout/AtelierLayout.vue'))
++const BentoLayout = defineAsyncComponent(() => import('./templates/bento/layout/BentoLayout.vue'))
+ 
+ // config 由 router.beforeEach 统一加载，无需在此重复调用
+ const appStore = useAppStore()
+@@ -72,6 +81,7 @@ const route = useRoute()
+ const isResellerConsole = computed(() => route.meta.resellerConsole === true)
+ // getActiveTemplate 读取 appStore.config（响应式），config 加载后会重新计算
+ const activeTemplate = computed(() => getActiveTemplate())
++const isBentoStorefront = computed(() => activeTemplate.value === 'bento' && (!isResellerConsole.value || route.name === 'reseller-dashboard'))
+ 
+ // 模板来自异步的站点配置。已有线索（预览覆盖 / 上次访问记住的模板）时立即渲染外壳；
+ // 首次访问则等配置返回再渲染，避免先闪一下 classic 外壳。配置加载失败时由首个路由就绪兜底
+diff --git a/frontend/user/src/api/product.ts b/frontend/user/src/api/product.ts
+index 800aea4..996a852 100644
+--- a/frontend/user/src/api/product.ts
++++ b/frontend/user/src/api/product.ts
+@@ -1,4 +1,5 @@
+ import { api } from './client'
++import type { PublicCategory } from '../utils/category'
+ 
+ export const productAPI = {
+     list: (params?: any) => api.get('/public/products', { params }),
+@@ -16,6 +17,13 @@ export const bannerAPI = {
+ 
+ export const categoryAPI = {
+     list: (params?: any) => api.get('/public/categories', { params }),
++    listWithProductCounts: async (thumbs = false) => {
++        const { data } = await api.get('/public/categories', { params: { include_product_counts: 1, thumbs: thumbs ? 1 : undefined } })
++        return data.data as {
++            categories: PublicCategory[]
++            product_counts?: Partial<Record<number, number>>
++        }
++    },
+ }
+ 
+ export const memberLevelAPI = {
+diff --git a/frontend/user/src/composables/useCheckout.ts b/frontend/user/src/composables/useCheckout.ts
+index f19d6ad..8f16fd4 100644
+--- a/frontend/user/src/composables/useCheckout.ts
++++ b/frontend/user/src/composables/useCheckout.ts
+@@ -801,15 +801,8 @@ export function useCheckout() {
+     await loadPreview()
+   }
+ 
+-  const clearSourceStore = () => {
+-    if (isBuyNowMode.value) {
+-      buyNowStore.clear()
+-    } else {
+-      cartStore.clear()
+-    }
+-  }
+-
+   const handleSubmit = async () => {
++    if (submitting.value) return
+     submitAttempted.value = true
+     error.value = ''
+     previewError.value = ''
+@@ -832,10 +825,12 @@ export function useCheckout() {
+         use_balance: useBalance.value,
+       }
+ 
++      const buyNow = isBuyNowMode.value
++      const checkoutId = buyNow ? buyNowStore.checkoutId : cartStore.checkoutId
+       let responseData: any
+ 
+       if (userAuthStore.isAuthenticated) {
+-        const response = await userOrderAPI.createAndPay(payload)
++        const response = await userOrderAPI.createAndPay({ ...payload, checkout_id: checkoutId })
+         responseData = response.data.data
+       } else {
+         const response = await guestOrderAPI.createAndPay({
+@@ -855,13 +850,17 @@ export function useCheckout() {
+         throw new Error(t('checkout.errors.submitFailed'))
+       }
+ 
+-      clearSourceStore()
++      if (buyNow) {
++        if (buyNowStore.checkoutId === checkoutId) buyNowStore.clear()
++      } else {
++        cartStore.clearCheckout(checkoutId)
++      }
+ 
+       // Redirect to the existing Payment page which handles all payment display
+       const query = userAuthStore.isAuthenticated
+         ? `order_no=${encodeURIComponent(responseData.order_no)}`
+         : `guest=1&order_no=${encodeURIComponent(responseData.order_no)}`
+-      router.push(`/pay?${query}`)
++      await router.push(`/pay?${query}`)
+     } catch (err: any) {
+       error.value = err.message || t('checkout.errors.submitFailed')
+       if (guestCaptchaEnabled.value && captchaProvider.value === 'image') {
+diff --git a/frontend/user/src/composables/useGuestOrders.ts b/frontend/user/src/composables/useGuestOrders.ts
+index c981054..43c3922 100644
+--- a/frontend/user/src/composables/useGuestOrders.ts
++++ b/frontend/user/src/composables/useGuestOrders.ts
+@@ -9,7 +9,7 @@ import { clearGuestOrderAuth, loadGuestOrderAuth, saveGuestOrderAuth } from '../
+ /**
+  * 游客订单查询/列表逻辑（classic + vault 共用）。
+  */
+-export function useGuestOrders() {
++export function useGuestOrders({ autoLoad = true } = {}) {
+   const { t } = useI18n()
+ 
+   const savedAuth = ref<{ email: string; order_password: string }>({ email: '', order_password: '' })
+@@ -154,7 +154,7 @@ export function useGuestOrders() {
+ 
+   onMounted(() => {
+     loadSavedAuth()
+-    if (hasSavedAuth.value) {
++    if (autoLoad && hasSavedAuth.value) {
+       debouncedLoadOrders(1)
+     }
+   })
+diff --git a/frontend/user/src/composables/usePayment.ts b/frontend/user/src/composables/usePayment.ts
+index 4c5a42f..eee2c86 100644
+--- a/frontend/user/src/composables/usePayment.ts
++++ b/frontend/user/src/composables/usePayment.ts
+@@ -29,7 +29,7 @@ import { loadGuestOrderAuth, saveGuestOrderAuth } from '../utils/guestOrderAuth'
+  * 支付页共享逻辑（classic + vault 双模板共用）。
+  * 完整保留原 views/Payment.vue 的行为，仅抽离为 composable。
+  */
+-export function usePayment() {
++export function usePayment(options: { stayOnPaymentPage?: boolean } = {}) {
+   const route = useRoute()
+   const router = useRouter()
+   const appStore = useAppStore()
+@@ -1058,6 +1058,7 @@ export function usePayment() {
+   }
+ 
+   const redirectToOrderDetail = () => {
++    if (options.stayOnPaymentPage) return
+     if (redirected.value || redirecting.value) return
+     const resolvedOrderNo = String(order.value?.order_no || orderNoQuery.value || '').trim()
+     if (!resolvedOrderNo) return
+diff --git a/frontend/user/src/i18n/locales/en-US.json b/frontend/user/src/i18n/locales/en-US.json
+index c28ea1a..5f25248 100644
+--- a/frontend/user/src/i18n/locales/en-US.json
++++ b/frontend/user/src/i18n/locales/en-US.json
+@@ -1,5 +1,9 @@
+ {
+   "common": {
++    "copy": "Copy",
++    "optional": "optional",
++    "ordersUnit": "orders",
++    "searching": "Searching…",
+     "siteName": "Dujiao-Next",
+     "loading": "Loading...",
+     "error": "Error",
+@@ -52,6 +56,421 @@
+     "notice": "Notice",
+     "about": "About"
+   },
++  "ledger": {
++    "searchVariant": "Search variants",
++    "noMatchingVariants": "No matching variants",
++    "wholesalePrice": "{count}+ units at {price} each",
++    "noWholesale": "No volume discount for this variant",
++    "productDetails": "Details",
++    "productWarranty": "Warranty",
++    "copyAffiliateLink": "Copy referral link",
++    "openAffiliate": "Enable affiliate program",
++    "generateApiSecret": "Generate new secret",
++    "requestApiCredential": "Request credentials",
++    "confirmApiRotation": "Generating a new secret replaces the active one. Continue?",
++    "searchProduct": "Products",
++    "searchOrder": "Orders",
++    "searchProductPh": "Search products, categories, specs...",
++    "searchOrderPh": "Enter email or Order ID & press Enter...",
++    "floatLookup": "Orders",
++    "allProducts": "All Products",
++    "allList": "All Catalog",
++    "categories": "Categories",
++    "browseHint": "Browse & order instantly",
++    "buy": "Buy",
++    "autoDeliver": "Instant",
++    "manualDeliver": "Manual",
++    "stock": "Stock",
++    "inSale": "items",
++    "login": "Sign In",
++    "userCenter": "Account",
++    "accountMenu": "Account Menu",
++    "quickLookup": "Order Lookup",
++    "memberLookupSub": "View all your orders, or enter an order number to open its details.",
++    "lookupSub": "Enter email & order password to view orders",
++    "lookupNow": "Lookup Orders",
++    "guarantees": "Guarantees",
++    "shop": "Store",
++    "support": "Support",
++    "legal": "Legal",
++    "catalog": "Catalog",
++    "cart": "Cart",
++    "about": "About",
++    "guestLookup": "Guest Lookup",
++    "terms": "Terms",
++    "privacy": "Privacy",
++    "clearCart": "Clear cart",
++    "cartEmpty": "Your cart is empty",
++    "cartEmptyHint": "Browse digital products to add to your cart",
++    "browse": "Browse the store",
++    "perUnit": "/ unit",
++    "checkoutSummary": "Checkout summary",
++    "itemQuantity": "Item quantity",
++    "piece": "items",
++    "totalPrice": "Total",
++    "checkoutLink": "Proceed to checkout",
++    "returnCart": "Back to cart",
++    "confirmOrder": "Review order and check out",
++    "checkoutContact": "1. Contact and order credentials",
++    "checkoutEmail": "Delivery email *",
++    "checkoutPassword": "Guest order password *",
++    "orderNote": "Product notes (such as the account to top up, optional)",
++    "orderNotePlaceholder": "Optional: enter the account to receive a top-up",
++    "couponPlaceholder": "Enter a coupon code",
++    "applyCoupon": "Apply coupon",
++    "walletApply": "Use wallet balance (available",
++    "checkoutChannel": "2. Choose a payment method",
++    "subtotal": "Subtotal",
++    "lookupHint": "Enter the credentials used at checkout",
++    "orderEmail": "Order email *",
++    "orderPassword": "Order password *",
++    "optionalOrderNo": "Order number (optional)",
++    "noOrders": "No orders found for this email",
++    "noMatchingOrder": "Credentials verified, but no matching order number",
++    "orderDelivered": "Complete · Delivered",
++    "clearKeyword": "Clear \"",
++    "sortStock": "In stock first",
++    "catalogEmpty": "No matching digital products",
++    "catalogEmptyHint": "Try a different keyword or browse all categories",
++    "registerTitle": "Create a {siteName} account",
++    "turnstileLabel": "Cloudflare verification",
++    "loginTitle": "Sign in to your account",
++    "registerHint": "Join for member discounts, wallet balance, and order management",
++    "loginHint": "Sign in to access your account and past deliveries",
++    "emailAddress": "Email address",
++    "inviteCode": "Invitation code (optional)",
++    "agreeTerms": "I have read and agree to the terms and privacy policy",
++    "registerAction": "Create account",
++    "loginAction": "Sign in",
++    "pageNotFound": "This page is missing or has moved",
++    "back": "Back",
++    "productName": "Product name",
++    "variantAndQuantity": "Variant and quantity",
++    "delivery": "Delivery / activation codes",
++    "orderNumber": "Order:",
++    "paymentChannel": "Channel:",
++    "orderExpired": "Order expired",
++    "orderExpiredHelp": "Payment was not completed in time. Please place a new order.",
++    "paymentSuccess": "Payment successful",
++    "deliveryProof": "Delivery details / activation codes",
++    "openOrder": "View order details",
++    "continueShopping": "Continue shopping",
++    "homeBack": "Back to home",
++    "termsOne": "1. Items marked automatic are delivered after payment. Keep your order number and lookup password secure.",
++    "termsTwo": "2. If a covered login issue occurs during the warranty period, contact support with your order number.",
++    "privacyOne": "1. The email you provide is used for delivery notifications and past-order lookup.",
++    "privacyTwo": "2. We protect customer data and do not sell or disclose it to third parties.",
++    "catalogBack": "Back to catalog",
++    "stockLabel": "Stock:",
++    "instantStock": "Automatic delivery",
++    "manualStock": "Manual delivery",
++    "warrantyBadge": "30-day warranty",
++    "bulkExample": "Volume discounts: 5% off 3 items · 10% off 10 items",
++    "amountDue": "Total due",
++    "discountPrefix": "(Discount",
++    "discountSuffix": "%)",
++    "deliveryDescription": "After payment, delivery details are available in your account or guest order lookup.",
++    "warrantyDescription": "This product has a 30-day warranty. Contact Telegram support {'@'}dujiao_support with your order number if you experience an issue.",
++    "faqQuestion": "Q: How long does delivery take after payment?",
++    "faqAnswer": "A: Automatic items are delivered after payment. Manual delivery takes up to 15 minutes during business hours.",
++    "imageCaptchaDemo": "Image verification code",
++    "filterProductCategories": "Filter product categories...",
++    "categoryList": "Category list",
++    "lookupExactNumber": "Order number (optional)",
++    "toggleTheme": "Toggle dark/light mode",
++    "affiliateTitle": "Affiliate program",
++    "affiliateClicks": "Referral visits",
++    "commissionHistory": "Commission history",
++    "commissionRate": "· Rate",
++    "apiTitle": "API credentials",
++    "apiAppId": "App ID",
++    "apiSecret": "Secret key",
++    "hide": "Hide",
++    "show": "Show",
++    "webhook": "Webhook URL",
++    "save": "Save",
++    "giftRedeemHint": "Enter a gift card code to add to your balance (for example:",
++    "giftCode": "Gift card code, e.g. GIFT-2026-8888",
++    "giftHistory": "Redemption history",
++    "orderHistory": "My orders (",
++    "walletBalance": "Wallet balance",
++    "pastOrders": "Past orders",
++    "availableCommission": "Available commission",
++    "activity": "Recent activity",
++    "viewAllOrders": "View all orders",
++    "nickname": "Display name",
++    "boundEmail": "Linked email",
++    "telegramContact": "Telegram contact",
++    "resellerTier": "Reseller tier",
++    "resellerDiscount": "Reseller discount",
++    "resellerMonth": "This month's resale volume",
++    "resellerEnabled": "Your reseller account is active. Reseller pricing and API options follow store settings.",
++    "resellerDenied": "Reseller access is inactive",
++    "resellerApplicationsClosed": "This store is not currently accepting reseller applications.",
++    "applyReseller": "Apply for reseller access",
++    "updatePassword": "Update password",
++    "totp": "Two-factor authentication",
++    "totpHint": "Require a six-digit code for sign-in and sensitive operations",
++    "enabled": "Enabled",
++    "disabled": "Disabled",
++    "walletAvailable": "Available balance",
++    "recharge": "Add funds",
++    "walletRecords": "Transactions and top-ups",
++    "imageCaptcha": "Image verification code",
++    "captchaUnavailable": "Verification is temporarily unavailable",
++    "emailCode": "Enter email verification code",
++    "sendEmailCode": "Send email code",
++    "agreementRequired": "Please accept the terms and privacy policy",
++    "requestFailed": "Request failed. Try again later.",
++    "catalogError": "Unable to load the catalog",
++    "refreshOrPay": "Continue payment / refresh status",
++    "paymentCountdown": "Awaiting payment · {countdown} remaining",
++    "delivered": "Payment confirmed and items delivered",
++    "paidPendingDelivery": "Payment confirmed. Check delivery progress.",
++    "noChannels": "No payment methods available",
++    "chooseRechargeChannel": "Enter a top-up payment method number",
++    "resellerApplicationSubmitted": "Reseller application submitted",
++    "resellerOpen": "Open reseller console",
++    "resellerNotEnabled": "Inactive",
++    "giftRedeemed": "Gift card redeemed",
++    "passwordUpdated": "Password updated",
++    "totpCode": "Enter your authenticator code",
++    "totpSetup": "Add this secret to your authenticator, then enter the code",
++    "recoveryCodes": "Store your recovery codes securely",
++    "showSecretKey": "Show secret key",
++    "hideSecretKey": "Hide secret key",
++    "copySecretNeedsGeneration": "Only the last four characters are available. Generate a new key to copy the full secret.",
++    "webhookUnavailable": "Webhooks are unavailable for this account API",
++    "apiAuthorized": "Authorized",
++    "apiUnauthorized": "Not authorized",
++    "resellerPreview": "Preview permission",
++    "refreshPayment": "Refresh payment status"
++  },
++  "bento": {
++    "prototype": {
++      "cartList": "Shopping cart",
++      "countPrefix": "Total",
++      "configurationCountSuffix": "configurations",
++      "emptyCartTitle": "Your cart is empty",
++      "emptyCartHint": "Browse digital goods and vouchers.",
++      "browseStore": "Browse store",
++      "configurationLabel": "Configuration:",
++      "removeItem": "Remove",
++      "costSummary": "Cost summary",
++      "originalSubtotal": "Original subtotal",
++      "discount": "Discount",
++      "totalPayable": "Total payable",
++      "goToCheckout": "Proceed to checkout",
++      "categoryBrowse": "Browse category",
++      "switchCategory": "Switch category",
++      "stockRemaining": "Remaining:",
++      "browseItem": "Shop >",
++      "checkoutTitle": "Checkout",
++      "deliveryContact": "Delivery credentials and contact",
++      "deliveryEmailRequired": "Delivery email (required)",
++      "deliveryEmailHint": "For order updates and delivery",
++      "guestPasswordRequired": "Lookup password (required)",
++      "guestPasswordHint": "Use this password to retrieve your order later",
++      "choosePayment": "Choose a payment method",
++      "usdtLabel": "USDT-TRC20",
++      "wechatLabel": "WeChat Pay",
++      "alipayLabel": "Alipay",
++      "orderSummary": "Order summary",
++      "quantityPrefix": "x",
++      "finalAmount": "Amount due",
++      "createOrder": "Create order and pay",
++      "guestLookupTitle": "Guest order lookup",
++      "guestLookupIntro": "Enter your order credentials to retrieve past purchases.",
++      "lookupByCredentials": "Look up by email and password",
++      "lookupByNumber": "Look up by order number",
++      "orderEmailRequired": "Order email (required)",
++      "orderPasswordRequired": "Order password (required)",
++      "orderPasswordHint": "Password set at checkout",
++      "verifyAndListOrders": "Verify and show orders",
++      "orderNumberRequired": "Order number (required)",
++      "sampleOrderNumber": "For example: ORD-20261202-88910",
++      "retrieveOrder": "Retrieve order",
++      "allCategories": "View all categories",
++      "filterCategoriesHint": "Filter >",
++      "categoryIndex": "Category index",
++      "heroBadge": "Bento instant delivery ready",
++      "heroTitle": "Storefront for digital goods",
++      "heroSubtitle": "24/7 automated delivery · End-to-end encryption · Instant orders",
++      "catalogTitle": "Shop all products",
++      "itemCountSuffix": "items",
++      "buyNow": "Shop now",
++      "quickSearchTitle": "Quick order lookup",
++      "encrypted": "ENCRYPTED",
++      "quickSearchIntro": "Guests and members can retrieve codes with their order credentials.",
++      "quickSearchPlaceholder": "Enter your ORD- order number",
++      "quickSearchAction": "Retrieve delivery",
++      "fullLookupLink": "Find orders by email and password >",
++      "guaranteesHeading": "Bento service guarantees",
++      "automaticDelivery": "Instant delivery",
++      "deliveryPromise": "Codes are available after successful payment",
++      "warranty": "24/7 replacement support",
++      "warrantyTerms": "Dedicated accounts with replacement support",
++      "multiplePayments": "Multiple payment methods",
++      "multiplePaymentsHint": "USDT, WeChat Pay and Alipay",
++      "receiptTitle": "Order receipt",
++      "backToLookup": "Back to lookup",
++      "deliveredCodes": "Delivered codes",
++      "copyCodes": "Copy",
++      "invoiceSummary": "Invoice summary",
++      "productConfiguration": "Product configuration",
++      "orderEmail": "Order email",
++      "orderedAt": "Ordered at",
++      "totalPaid": "Total paid",
++      "showDelivery": "Show codes or order details",
++      "tryPaymentAgain": "Retry payment",
++      "backToStore": "Return to storefront",
++      "waitingPayment": "WAITING PAYMENT",
++      "pendingPaymentTitle": "Checkout · Awaiting payment",
++      "accountMenu": "Account menu",
++      "memberActive": "Member online",
++      "logout": "Sign out",
++      "stockStatus": "Stock status:",
++      "chooseVariant": "Choose a variant",
++      "wholesaleRules": "Volume pricing:",
++      "wholesalePrefix": "At",
++      "wholesaleSuffix": "units, price per item",
++      "serviceNotice": "Service and warranty",
++      "unitPrice": "Unit price",
++      "searchResults": "Search results",
++      "searchTextPrefix": "Items matching “",
++      "searchTextSuffix": "”",
++      "noMatchingProducts": "No matching products",
++      "noMatchingProductsHint": "Try a shorter search or browse all categories.",
++      "backToCatalog": "Back to catalog",
++      "orderHistory": "My order history",
++      "transactionCountSuffix": "transactions",
++      "accountProfile": "Account profile",
++      "registeredEmail": "Registered email",
++      "memberLevel": "Membership tier",
++      "registeredAt": "Registered at",
++      "defaultCurrency": "Default currency",
++      "securityTitle": "Security and privacy",
++      "loginPassword": "Password",
++      "passwordSecurityHint": "Update your password regularly to keep your account secure",
++      "updatePassword": "Change password",
++      "twoFactor": "Two-factor authentication (Google Authenticator)",
++      "manageKeys": "Manage keys",
++      "walletTitle": "My wallet",
++      "walletReady": "Wallet available",
++      "currentBalance": "Available balance (CNY)",
++      "rechargeOptions": "Quick top-up amounts",
++      "recharge50": "+50 CNY",
++      "recharge100": "+100 CNY",
++      "recharge500": "+500 CNY",
++      "loginTitle": "Sign in",
++      "loginHint": "Sign in to see your account, wallet and order history.",
++      "loginNow": "Sign in",
++      "needAccount": "Need an account?",
++      "freeRegistration": "Create an account",
++      "registrationTitle": "Create an account",
++      "registrationHint": "Get member discounts and easy wallet top-ups.",
++      "yourEmail": "Your email",
++      "setPassword": "Set a password",
++      "passwordPlaceholder": "At least 6 characters",
++      "createAccount": "Create account and sign in",
++      "existingAccount": "Already have an account?",
++      "brandInitial": "B",
++      "brandName": "Bento",
++      "brandSuffix": "Ledger",
++      "storeTag": "Store",
++      "globalSearch": "Search products or enter an ORD- order number...",
++      "quickLookup": "Quick order lookup",
++      "accountPanelBrand": "Bento Ledger User Panel",
++      "prototypeVersion": "v2.4.0",
++      "storeServices": "Store services",
++      "aiCategory": "AI productivity",
++      "developerCategory": "Cloud and developer tools",
++      "customerSupport": "Customer support",
++      "guestOrderFooter": "Guest order lookup",
++      "faqFooter": "FAQ",
++      "telegramFooter": "Telegram support",
++      "termsHeading": "Terms and policies",
++      "automaticDeliveryPolicy": "Automated delivery policy",
++      "warrantyPolicy": "Warranty and replacements",
++      "privacyPolicy": "Privacy and disclaimers",
++      "copyright": "© 2026 Bento Ledger Frontend. Powered by dujiao-next engine.",
++      "footerStatus": "All system states verified: 100% OK",
++      "accountDrawer": "Account navigation",
++      "categoryDrawer": "Product categories",
++      "menuDrawer": "Categories and menus",
++      "actionSuccess": "Done",
++      "logoutSuccess": "Signed out",
++      "walletMenu": "Wallet top-up",
++      "securityStatusHint": "Manage two-factor authentication in security settings",
++      "ordersUnavailable": "Unable to load orders",
++      "walletUnavailable": "Unable to load wallet balance",
++      "payAmount": "Amount due ({currency})",
++      "paymentDeadline": "Complete payment within {countdown}",
++      "openPayment": "Open payment page",
++      "refreshPayment": "Refresh payment status",
++      "returnToOrder": "Return to order",
++      "paymentDelivered": "Payment successful · Delivery complete",
++      "paymentReceived": "Payment successful",
++      "paymentIncomplete": "Payment incomplete or canceled",
++      "deliveredDetails": "Your items are ready to retrieve.",
++      "pendingDelivery": "Check order details for delivery progress.",
++      "paymentErrorHelp": "Contact support if you encounter problems with payment.",
++      "autoDelivery": "Automatic delivery",
++      "manualDelivery": "Manual delivery",
++      "manualReview": "Manual review",
++      "autoDeliveryPlain": "Automatic delivery",
++      "manualReviewPlain": "Manual review"
++    },
++    "mobileLookup": "Track order",
++    "searchOrdersPlaceholder": "Enter your order email or number and press Enter…",
++    "discountApplied": "Discount applied",
++    "lookup": {
++      "title": "Order Lookup",
++      "subtitle": "Enter your email and order password to see past orders",
++      "emailLabel": "Order email",
++      "passwordLabel": "Order password",
++      "passwordPlaceholder": "The password you set at checkout",
++      "orderIdLabel": "Order number",
++      "orderIdPlaceholder": "Find a specific order, e.g. DJ-…",
++      "submitBtn": "View past orders",
++      "foundOrders": "Past orders found",
++      "emailPlaceholder": "buyer{'@'}example.com"
++    },
++    "guarantees": {
++      "title": "Service & Support",
++      "instant": "Automated delivery after payment, 24/7",
++      "warranty": "Returns and replacements during the warranty period",
++      "support": "Live Telegram support"
++    },
++    "searchProducts": "Products",
++    "searchOrders": "Find by order number",
++    "catalog": "All Catalog",
++    "itemCount": "{count} item | {count} items",
++    "autoOnly": "Auto delivery only",
++    "sortDefault": "Default order",
++    "sortPriceAsc": "Price: low to high",
++    "sortPriceDesc": "Price: high to low",
++    "sortStock": "In stock first",
++    "sortLabel": "Sort by price or availability",
++    "supportTab": "Delivery & support",
++    "checkoutNote": "Add a coupon and choose a payment method at checkout. Your final price is shown there.",
++    "loadFailed": "Could not load products. Try again.",
++    "decreaseQuantity": "Decrease quantity",
++    "increaseQuantity": "Increase quantity",
++    "allLookupResults": "See all lookup results",
++    "searchOrdersMode": "Orders",
++    "filterCategories": "Filter categories...",
++    "sortCaption": "Sort:",
++    "orderLookup": "Order Lookup",
++    "lookupButton": "Check",
++    "editLookupCredentials": "Edit lookup credentials",
++    "serviceSupport": "Service & Support",
++    "variantLabel": "Select Plan / Variant",
++    "deliveryEmail": "Delivery Email",
++    "applyCoupon": "Apply",
++    "couponAtCheckout": "This coupon will be checked at checkout.",
++    "paymentAtCheckout": "Choose a payment method at checkout"
++  },
+   "vault": {
+     "hero": {
+       "badge": "Instant delivery · Digital goods",
+@@ -169,6 +588,7 @@
+     }
+   },
+   "products": {
++    "emptySub": "Try another category or clear the current search filters",
+     "priceAria": "Price {price}",
+     "promotionPriceAria": "Promotional price {price}",
+     "originalPriceAria": "Original price {price}",
+@@ -1554,6 +1974,9 @@
+       "settlementHint": "Locked amounts unlock to available balance after the confirmation window; negative balances come from refund deductions and are offset by later profit."
+     },
+     "ledger": {
++    "generateApiSecret": "Generate new secret",
++    "requestApiCredential": "Request credentials",
++    "confirmApiRotation": "Generating a new secret replaces the active one. Continue?",
+       "title": "Ledger",
+       "description": "Filter reseller ledger movements by type and status.",
+       "orderId": "Order ID"
+@@ -1624,6 +2047,7 @@
+     }
+   },
+   "orders": {
++    "statusCompleted": "Delivered",
+     "title": "My Orders",
+     "subtitle": "Check order status and payment",
+     "continueShopping": "Continue shopping",
+diff --git a/frontend/user/src/i18n/locales/zh-CN.json b/frontend/user/src/i18n/locales/zh-CN.json
+index 3ec7ba2..2965f0f 100644
+--- a/frontend/user/src/i18n/locales/zh-CN.json
++++ b/frontend/user/src/i18n/locales/zh-CN.json
+@@ -1,5 +1,9 @@
+ {
+   "common": {
++    "copy": "复制",
++    "optional": "可选",
++    "ordersUnit": "笔",
++    "searching": "正在查询...",
+     "siteName": "Dujiao-Next",
+     "loading": "加载中...",
+     "error": "错误",
+@@ -52,6 +56,421 @@
+     "notice": "公告",
+     "about": "关于"
+   },
++  "ledger": {
++    "searchVariant": "搜索规格",
++    "noMatchingVariants": "没有匹配的规格",
++    "wholesalePrice": "满 {count} 件，每件 {price}",
++    "noWholesale": "此规格当前没有阶梯优惠",
++    "productDetails": "商品详情",
++    "productWarranty": "购买须知 / 质保",
++    "copyAffiliateLink": "复制推广链接",
++    "openAffiliate": "开通推广返利",
++    "generateApiSecret": "生成新密钥",
++    "requestApiCredential": "申请凭据",
++    "confirmApiRotation": "生成新密钥将替换当前密钥。确定继续？",
++    "searchProduct": "搜商品",
++    "searchOrder": "查订单",
++    "searchProductPh": "搜索商品、分类或规格...",
++    "searchOrderPh": "输入下单邮箱或订单号回车速查...",
++    "floatLookup": "查单",
++    "allProducts": "全部商品",
++    "allList": "全部商品目录",
++    "categories": "商品分类",
++    "browseHint": "浏览商品，按需选购",
++    "buy": "购买",
++    "autoDeliver": "自动交付",
++    "manualDeliver": "人工交付",
++    "stock": "库存",
++    "inSale": "件商品",
++    "login": "登录",
++    "userCenter": "个人中心",
++    "accountMenu": "账户菜单",
++    "quickLookup": "订单速查",
++    "memberLookupSub": "查看我的全部订单，或输入订单号查看详情",
++    "lookupSub": "输入下单邮箱与订单密码查看历史订单",
++    "lookupNow": "查看历史订单",
++    "guarantees": "服务保障",
++    "shop": "商城",
++    "support": "支持",
++    "legal": "条款",
++    "catalog": "商品目录",
++    "cart": "购物车",
++    "about": "关于",
++    "guestLookup": "游客查单",
++    "terms": "服务条款",
++    "privacy": "隐私政策",
++    "clearCart": "清空购物车",
++    "cartEmpty": "购物车还是空的",
++    "cartEmptyHint": "去挑选心仪的数字商品加入购物车吧",
++    "browse": "前往逛逛",
++    "perUnit": "/ 件",
++    "checkoutSummary": "结算摘要",
++    "itemQuantity": "商品件数",
++    "piece": "件",
++    "totalPrice": "合计金额",
++    "checkoutLink": "前往结账",
++    "returnCart": "返回购物车",
++    "confirmOrder": "确认订单并结账",
++    "checkoutContact": "1. 联系方式与查单凭证",
++    "checkoutEmail": "接收卡密邮箱 *",
++    "checkoutPassword": "游客查单密码 *",
++    "orderNote": "按商品提交备注资料 (如代充目标账号，可选)",
++    "orderNotePlaceholder": "选填：代充类商品可在此填写接收账号",
++    "couponPlaceholder": "输入优惠码",
++    "applyCoupon": "应用优惠码",
++    "walletApply": "使用账户余额抵扣 (可用",
++    "checkoutChannel": "2. 选择支付渠道",
++    "subtotal": "商品小计",
++    "lookupHint": "请输入下单时使用的凭据",
++    "orderEmail": "下单邮箱 *",
++    "orderPassword": "订单密码 *",
++    "optionalOrderNo": "指定订单号 (可选)",
++    "noOrders": "未找到该邮箱关联的订单记录",
++    "noMatchingOrder": "凭证有效，但未匹配到指定单号",
++    "orderDelivered": "已完成 · 已发卡",
++    "clearKeyword": "清除 \"",
++    "sortStock": "库存优先",
++    "catalogEmpty": "未找到匹配的数字商品",
++    "catalogEmptyHint": "请尝试更换关键词或切换回全部分类",
++    "registerTitle": "注册 {siteName} 账号",
++    "turnstileLabel": "Cloudflare 人机验证",
++    "loginTitle": "登录个人中心",
++    "registerHint": "注册后享受会员折扣、钱包余额与完整订单管理",
++    "loginHint": "登录后同步九项个人中心与历史卡密",
++    "emailAddress": "邮箱地址",
++    "inviteCode": "邀请码 (可选)",
++    "agreeTerms": "我已阅读并同意服务条款与隐私政策",
++    "registerAction": "立即注册",
++    "loginAction": "立即登录",
++    "pageNotFound": "页面不存在或已迁移",
++    "back": "返回上一页",
++    "productName": "商品名称",
++    "variantAndQuantity": "规格与数量",
++    "delivery": "交付内容 / 卡密",
++    "orderNumber": "单号:",
++    "paymentChannel": "渠道:",
++    "orderExpired": "订单已超时关闭",
++    "orderExpiredHelp": "未在规定时间内完成支付，请重新下单。",
++    "paymentSuccess": "支付成功",
++    "deliveryProof": "交付内容 / 卡密凭证",
++    "openOrder": "查看订单详情",
++    "continueShopping": "继续逛逛",
++    "homeBack": "返回首页",
++    "termsOne": "1. 所有标注「自动交付」的商品在支付确认后即刻发卡；请妥善保管订单号与查单密码。",
++    "termsTwo": "2. 质保期内如遇非人为因素导致的登录异常，请凭订单号联系客服处理补发。",
++    "privacyOne": "1. 您在下单或查单时提供的邮箱仅用于发卡通知与历史凭证查询。",
++    "privacyTwo": "2. 本站严格保护客户数据隐私，绝不向第三方出售或泄露用户信息。",
++    "catalogBack": "返回商品目录",
++    "stockLabel": "库存:",
++    "instantStock": "自动交付",
++    "manualStock": "人工交付",
++    "warrantyBadge": "30天售后质保",
++    "bulkExample": "批发阶梯优惠：满 3 件自动享 95 折 · 满 10 件享 9 折",
++    "amountDue": "应付总额",
++    "discountPrefix": "(已享",
++    "discountSuffix": "折)",
++    "deliveryDescription": "支付完成后系统立即下发标准交付凭证，支持随时在个人中心或游客查单页提取。",
++    "warrantyDescription": "本商品提供 30 天质保服务。如遇首次登录异常或与规格描述不符，请凭订单号联系 Telegram 客服 {'@'}dujiao_support 免费补发。",
++    "faqQuestion": "Q: 付款后多久发货？",
++    "faqAnswer": "A: 标注「自动交付」的商品在支付成功后 1 秒内自动发卡；「人工交付」在工作时段 15 分钟内完成。",
++    "imageCaptchaDemo": "图形验证码 (输入 8841)",
++    "filterProductCategories": "筛选商品分类...",
++    "categoryList": "分类列表",
++    "lookupExactNumber": "订单号 (可选精准直达)",
++    "toggleTheme": "切换黑夜/白天模式",
++    "affiliateTitle": "推广返利计划",
++    "affiliateClicks": "累计推广访问",
++    "commissionHistory": "返利结算记录",
++    "commissionRate": "· 比例",
++    "apiTitle": "API 对接凭据",
++    "apiAppId": "App ID",
++    "apiSecret": "Secret Key",
++    "hide": "隐藏",
++    "show": "显示",
++    "webhook": "异步回调 Webhook URL",
++    "save": "保存",
++    "giftRedeemHint": "输入礼品卡密即时充入账户余额（例如：",
++    "giftCode": "输入礼品卡密，如 GIFT-2026-8888",
++    "giftHistory": "历史兑换记录",
++    "orderHistory": "我的订单 (",
++    "walletBalance": "账户余额",
++    "pastOrders": "历史订单",
++    "availableCommission": "可提返利",
++    "activity": "最近活动",
++    "viewAllOrders": "查看全部订单",
++    "nickname": "账户昵称",
++    "boundEmail": "绑定邮箱",
++    "telegramContact": "Telegram 联系方式",
++    "resellerTier": "分销等级",
++    "resellerDiscount": "拿货专属折扣",
++    "resellerMonth": "本月分销额",
++    "resellerEnabled": "您已开通分销权限，所有商品结算时将自动应用分销拿货价，并可配合「API 对接」实现上游自动出货。",
++    "resellerDenied": "当前账号暂未开通分销权限",
++    "resellerApplicationsClosed": "本站暂未开放自助分销申请。",
++    "applyReseller": "申请开通分销",
++    "updatePassword": "更新密码",
++    "totp": "二步验证 (2FA / Authenticator)",
++    "totpHint": "开启后登录与关键资金操作需验证动态 6 位口令",
++    "enabled": "已开启",
++    "disabled": "未开启",
++    "walletAvailable": "当前可用余额",
++    "recharge": "立即充值",
++    "walletRecords": "账务明细与充值记录",
++    "imageCaptcha": "验证图形码",
++    "captchaUnavailable": "验证码暂不可用",
++    "emailCode": "请输入邮箱验证码",
++    "sendEmailCode": "发送邮箱验证码",
++    "agreementRequired": "请先阅读并同意服务条款与隐私政策",
++    "requestFailed": "请求失败，请稍后重试",
++    "catalogError": "商品目录暂时无法载入",
++    "refreshOrPay": "继续付款 / 刷新状态",
++    "paymentCountdown": "等待支付 · 剩余 {countdown}",
++    "delivered": "款项已确认，商品已自动交付",
++    "paidPendingDelivery": "款项已确认，请查看交付进度",
++    "noChannels": "没有可用支付渠道",
++    "chooseRechargeChannel": "请选择充值渠道编号",
++    "resellerApplicationSubmitted": "已提交分销申请",
++    "resellerOpen": "进入分销管理",
++    "resellerNotEnabled": "未开通",
++    "giftRedeemed": "礼品卡兑换成功",
++    "passwordUpdated": "密码已更新",
++    "totpCode": "请输入动态验证码",
++    "totpSetup": "在验证器中添加以下密钥，再输入动态验证码",
++    "recoveryCodes": "请妥善保管恢复码",
++    "showSecretKey": "显示密钥",
++    "hideSecretKey": "隐藏密钥",
++    "copySecretNeedsGeneration": "当前只有密钥尾号。要复制完整密钥，请先点击「生成新密钥」。",
++    "webhookUnavailable": "当前账号接口未配置 Webhook",
++    "apiAuthorized": "已授权",
++    "apiUnauthorized": "未授权",
++    "resellerPreview": "切换权限预览",
++    "refreshPayment": "刷新支付状态"
++  },
++  "bento": {
++    "prototype": {
++      "cartList": "购物车清单",
++      "countPrefix": "共",
++      "configurationCountSuffix": "种配置",
++      "emptyCartTitle": "购物车空空如也",
++      "emptyCartHint": "去挑选您心仪的数字资产或充值券吧。",
++      "browseStore": "浏览商城",
++      "configurationLabel": "配置:",
++      "removeItem": "删除",
++      "costSummary": "费用结算小计",
++      "originalSubtotal": "商品原总额",
++      "discount": "优惠减免",
++      "totalPayable": "应付总计",
++      "goToCheckout": "前往结算收银台",
++      "categoryBrowse": "分类浏览",
++      "switchCategory": "切换分类",
++      "stockRemaining": "余量:",
++      "browseItem": "选购 >",
++      "checkoutTitle": "结账收银台",
++      "deliveryContact": "交付凭据与联系方式",
++      "deliveryEmailRequired": "接收卡密邮箱 (必填)",
++      "deliveryEmailHint": "用于接收订单通知和交付卡密",
++      "guestPasswordRequired": "查询密码 (必填，用于保护游客资产隐私)",
++      "guestPasswordHint": "凭此密码日后在查单页提取该订单",
++      "choosePayment": "选择结算支付方式",
++      "usdtLabel": "USDT-TRC20",
++      "wechatLabel": "微信支付安全直连",
++      "alipayLabel": "支付宝当面付",
++      "orderSummary": "订单清单明细",
++      "quantityPrefix": "x",
++      "finalAmount": "最终实付",
++      "createOrder": "创建订单并前往收银",
++      "guestLookupTitle": "游客查单中心",
++      "guestLookupIntro": "无需登录，输入下单凭据即可提取历史卡密资产。",
++      "lookupByCredentials": "邮箱 + 订单密码查询",
++      "lookupByNumber": "订单号精准直达",
++      "orderEmailRequired": "下单联系邮箱 (必填)",
++      "orderPasswordRequired": "订单查询密码 (必填)",
++      "orderPasswordHint": "结账时填写的密码",
++      "verifyAndListOrders": "验证并获取订单列表",
++      "orderNumberRequired": "订单号 (必填)",
++      "sampleOrderNumber": "例如: ORD-20261202-88910",
++      "retrieveOrder": "即刻精准调取",
++      "allCategories": "查看全部商品分类",
++      "filterCategoriesHint": "按需筛选 >",
++      "categoryIndex": "商品类目索引",
++      "heroBadge": "Bento 极速自动交付系统就绪",
++      "heroTitle": "智能数字资产交易底座",
++      "heroSubtitle": "24小时全自动卡密下发 · 端到端加密防盗 · 闪电出单",
++      "catalogTitle": "全线优质好物",
++      "itemCountSuffix": "个项目",
++      "buyNow": "立即选购",
++      "quickSearchTitle": "订单极速检索",
++      "encrypted": "ENCRYPTED",
++      "quickSearchIntro": "游客或注册用户均可通过专属凭据提取数字卡密。",
++      "quickSearchPlaceholder": "输入 ORD- 订单号直达",
++      "quickSearchAction": "即刻调取交付",
++      "fullLookupLink": "邮箱+密码多单查 >",
++      "guaranteesHeading": "Bento 平台信用凭据",
++      "automaticDelivery": "秒级自动交付",
++      "deliveryPromise": "支付成功后卡密直接端到端解密显示",
++      "warranty": "7×24H 质保换新",
++      "warrantyTerms": "独享封号必赔，工单与群客服响应",
++      "multiplePayments": "多链多通道结算",
++      "multiplePaymentsHint": "支持 USDT / 微信直连 / 支付宝",
++      "receiptTitle": "查单详情凭据",
++      "backToLookup": "返回查单",
++      "deliveredCodes": "交付资产卡密",
++      "copyCodes": "一键复制",
++      "invoiceSummary": "账单明细汇总",
++      "productConfiguration": "商品配置",
++      "orderEmail": "下单联系邮箱",
++      "orderedAt": "下单创建时间",
++      "totalPaid": "实付总额",
++      "showDelivery": "立即提取卡密 / 查看详情",
++      "tryPaymentAgain": "重新尝试支付",
++      "backToStore": "返回商城首页",
++      "waitingPayment": "WAITING PAYMENT",
++      "pendingPaymentTitle": "收银台 · 待支付订单",
++      "accountMenu": "账户菜单",
++      "memberActive": "会员正常在线",
++      "logout": "退出登录",
++      "stockStatus": "库存状态：",
++      "chooseVariant": "选择规格配置",
++      "wholesaleRules": "批量采购优惠规则:",
++      "wholesalePrefix": "满",
++      "wholesaleSuffix": "件，单价减至",
++      "serviceNotice": "服务与质保说明",
++      "unitPrice": "当前单价",
++      "searchResults": "搜索结果",
++      "searchTextPrefix": "包含关键词 “",
++      "searchTextSuffix": "” 的项目",
++      "noMatchingProducts": "未匹配到相关商品",
++      "noMatchingProductsHint": "请尝试缩短搜索词或浏览全部分类。",
++      "backToCatalog": "返回全部列表",
++      "orderHistory": "我的全部历史订单",
++      "transactionCountSuffix": "笔交易",
++      "accountProfile": "个人基本资料",
++      "registeredEmail": "注册邮箱",
++      "memberLevel": "会员等级",
++      "registeredAt": "注册时间",
++      "defaultCurrency": "默认货币",
++      "securityTitle": "安全与隐私设置",
++      "loginPassword": "登录密码",
++      "passwordSecurityHint": "定期更新密码以保证账户财产安全",
++      "updatePassword": "修改密码",
++      "twoFactor": "二步验证 (2FA / Google Authenticator)",
++      "manageKeys": "管理秘钥",
++      "walletTitle": "我的资金钱包",
++      "walletReady": "可用余额正常",
++      "currentBalance": "当前可用账户余额 (CNY)",
++      "rechargeOptions": "快速充值卡券 / 充值面额",
++      "recharge50": "+50 元",
++      "recharge100": "+100 元",
++      "recharge500": "+500 元",
++      "loginTitle": "账户登录",
++      "loginHint": "登录以查看个人中心、钱包余额与全部历史订单。",
++      "loginNow": "立即登录",
++      "needAccount": "还没有账号？",
++      "freeRegistration": "免费注册",
++      "registrationTitle": "创建新账户",
++      "registrationHint": "享受专属会员折扣与余额便捷充值。",
++      "yourEmail": "您的邮箱",
++      "setPassword": "设置密码",
++      "passwordPlaceholder": "至少 6 位字符",
++      "createAccount": "完成注册并登录",
++      "existingAccount": "已有账号？",
++      "brandInitial": "B",
++      "brandName": "Bento",
++      "brandSuffix": "Ledger",
++      "storeTag": "Store",
++      "globalSearch": "搜索商品或输入 ORD- 订单号回车...",
++      "quickLookup": "快速查单",
++      "accountPanelBrand": "Bento Ledger User Panel",
++      "prototypeVersion": "v2.4.0",
++      "storeServices": "商城服务",
++      "aiCategory": "AI 生产力",
++      "developerCategory": "云与开发者",
++      "customerSupport": "客户支持",
++      "guestOrderFooter": "游客查单",
++      "faqFooter": "常见问题",
++      "telegramFooter": "Telegram 客服",
++      "termsHeading": "条款保障",
++      "automaticDeliveryPolicy": "自动交付承诺",
++      "warrantyPolicy": "质保更换条款",
++      "privacyPolicy": "免责与隐私",
++      "copyright": "© 2026 Bento Ledger Frontend. Powered by dujiao-next engine.",
++      "footerStatus": "All system states verified: 100% OK",
++      "accountDrawer": "账户导航菜单",
++      "categoryDrawer": "商品全部分类",
++      "menuDrawer": "分类与菜单",
++      "actionSuccess": "操作成功",
++      "logoutSuccess": "已安全退出登录",
++      "walletMenu": "钱包充值",
++      "securityStatusHint": "进入安全设置管理二步验证",
++      "ordersUnavailable": "暂时无法获取订单列表",
++      "walletUnavailable": "暂时无法获取钱包余额",
++      "payAmount": "应付金额 ({currency})",
++      "paymentDeadline": "请在 {countdown} 内完成付款，超时将自动关闭",
++      "openPayment": "打开支付页面",
++      "refreshPayment": "刷新支付状态",
++      "returnToOrder": "返回订单",
++      "paymentDelivered": "支付成功 · 资产已交付",
++      "paymentReceived": "支付成功",
++      "paymentIncomplete": "支付未完成或已取消",
++      "deliveredDetails": "系统已自动完成数字资产下发，您可以即刻提取。",
++      "pendingDelivery": "请在订单详情中查看交付进度。",
++      "paymentErrorHelp": "如遇到扣款延迟或通道异常，请联系在线支持。",
++      "autoDelivery": "自动发货",
++      "manualDelivery": "人工交付",
++      "manualReview": "人工审核",
++      "autoDeliveryPlain": "自动发货",
++      "manualReviewPlain": "人工审核"
++    },
++    "mobileLookup": "查单",
++    "searchOrdersPlaceholder": "输入下单邮箱或订单号回车速查...",
++    "discountApplied": "已享折扣优惠",
++    "lookup": {
++      "title": "订单速查",
++      "subtitle": "输入邮箱与订单密码查看历史订单",
++      "emailLabel": "下单邮箱",
++      "passwordLabel": "订单密码",
++      "passwordPlaceholder": "下单时设置的查询密码",
++      "orderIdLabel": "订单号",
++      "orderIdPlaceholder": "精准直达特定订单 (如 DJ-...)",
++      "submitBtn": "查看历史订单",
++      "foundOrders": "找到历史订单",
++      "emailPlaceholder": "buyer{'@'}example.com"
++    },
++    "guarantees": {
++      "title": "服务保障",
++      "instant": "24H 自动发卡，支付即交付",
++      "warranty": "质保期内异常包退换",
++      "support": "Telegram 实时客服"
++    },
++    "searchProducts": "搜商品",
++    "searchOrders": "按订单号查找",
++    "catalog": "全部目录",
++    "itemCount": "{count} 件商品",
++    "autoOnly": "仅自动交付",
++    "sortDefault": "默认排序",
++    "sortPriceAsc": "价格从低到高",
++    "sortPriceDesc": "价格从高到低",
++    "sortStock": "优先显示有库存",
++    "sortLabel": "按价格或库存排序",
++    "supportTab": "售后与交付",
++    "checkoutNote": "到结账页填写优惠码并选择支付方式。优惠与应付金额以结账结果为准。",
++    "loadFailed": "加载商品失败，请重试。",
++    "decreaseQuantity": "减少数量",
++    "increaseQuantity": "增加数量",
++    "allLookupResults": "查看全部查单结果",
++    "searchOrdersMode": "查订单",
++    "filterCategories": "筛选分类...",
++    "sortCaption": "排序:",
++    "orderLookup": "订单速查",
++    "lookupButton": "查询",
++    "editLookupCredentials": "修改查单凭证",
++    "serviceSupport": "服务保障",
++    "variantLabel": "选择规格 / 套餐",
++    "deliveryEmail": "接收卡密 / 通知邮箱",
++    "applyCoupon": "应用",
++    "couponAtCheckout": "已带入结账页，结账时核验优惠码。",
++    "paymentAtCheckout": "在结账时选择支付方式"
++  },
+   "vault": {
+     "hero": {
+       "badge": "即时发货 · 数字商品",
+@@ -169,6 +588,7 @@
+     }
+   },
+   "products": {
++    "emptySub": "尝试更换筛选分类或清空当前搜索条件",
+     "priceAria": "价格 {price}",
+     "promotionPriceAria": "促销价 {price}",
+     "originalPriceAria": "原价 {price}",
+@@ -1502,6 +1922,9 @@
+       "settlementHint": "锁定金额在订单确认期结束后自动转为可用余额；负余额来自退款扣减，需后续利润抵扣。"
+     },
+     "ledger": {
++    "generateApiSecret": "生成新密钥",
++    "requestApiCredential": "申请凭据",
++    "confirmApiRotation": "生成新密钥将替换当前密钥。确定继续？",
+       "title": "账务流水",
+       "description": "按类型和状态查询分销账务变动。",
+       "orderId": "订单 ID"
+@@ -1572,6 +1995,7 @@
+     }
+   },
+   "orders": {
++    "statusCompleted": "已发卡",
+     "title": "我的订单",
+     "subtitle": "查看订单状态与支付进度",
+     "continueShopping": "继续购物",
+diff --git a/frontend/user/src/i18n/locales/zh-TW.json b/frontend/user/src/i18n/locales/zh-TW.json
+index 49d2d7c..034842b 100644
+--- a/frontend/user/src/i18n/locales/zh-TW.json
++++ b/frontend/user/src/i18n/locales/zh-TW.json
+@@ -1,5 +1,9 @@
+ {
+   "common": {
++    "copy": "複製",
++    "optional": "選填",
++    "ordersUnit": "筆",
++    "searching": "查詢中…",
+     "siteName": "Dujiao-Next",
+     "loading": "載入中...",
+     "error": "錯誤",
+@@ -52,6 +56,421 @@
+     "notice": "公告",
+     "about": "關於"
+   },
++  "ledger": {
++    "searchVariant": "搜尋規格",
++    "noMatchingVariants": "沒有相符的規格",
++    "wholesalePrice": "滿 {count} 件，每件 {price}",
++    "noWholesale": "此規格目前沒有階梯優惠",
++    "productDetails": "商品詳情",
++    "productWarranty": "購買須知 / 質保",
++    "copyAffiliateLink": "複製推廣連結",
++    "openAffiliate": "開通推廣返利",
++    "generateApiSecret": "產生新密鑰",
++    "requestApiCredential": "申請憑證",
++    "confirmApiRotation": "產生新密鑰將取代目前的密鑰。確定繼續？",
++    "searchProduct": "搜商品",
++    "searchOrder": "查訂單",
++    "searchProductPh": "搜尋商品、分類或規格...",
++    "searchOrderPh": "輸入下單信箱或訂單號按 Enter 速查...",
++    "floatLookup": "查單",
++    "allProducts": "全部商品",
++    "allList": "全部商品目錄",
++    "categories": "商品分類",
++    "browseHint": "瀏覽商品，按需選購",
++    "buy": "購買",
++    "autoDeliver": "自動交付",
++    "manualDeliver": "人工交付",
++    "stock": "庫存",
++    "inSale": "件商品",
++    "login": "登入",
++    "userCenter": "個人中心",
++    "accountMenu": "帳戶選單",
++    "quickLookup": "訂單速查",
++    "memberLookupSub": "查看我的全部訂單，或輸入訂單編號查看詳情",
++    "lookupSub": "輸入下單信箱與訂單密碼查看歷史訂單",
++    "lookupNow": "查看歷史訂單",
++    "guarantees": "服務保障",
++    "shop": "商城",
++    "support": "支援",
++    "legal": "條款",
++    "catalog": "商品目錄",
++    "cart": "購物車",
++    "about": "關於",
++    "guestLookup": "遊客查單",
++    "terms": "服務條款",
++    "privacy": "隱私政策",
++    "clearCart": "清空購物車",
++    "cartEmpty": "購物車還是空的",
++    "cartEmptyHint": "去挑選喜歡的數位商品加入購物車吧",
++    "browse": "前往逛逛",
++    "perUnit": "/ 件",
++    "checkoutSummary": "結帳摘要",
++    "itemQuantity": "商品件數",
++    "piece": "件",
++    "totalPrice": "合計金額",
++    "checkoutLink": "前往結帳",
++    "returnCart": "返回購物車",
++    "confirmOrder": "確認訂單並結帳",
++    "checkoutContact": "1. 聯絡方式與查單憑證",
++    "checkoutEmail": "接收卡密信箱 *",
++    "checkoutPassword": "訪客查單密碼 *",
++    "orderNote": "按商品提交備註資料（如代儲目標帳號，選填）",
++    "orderNotePlaceholder": "選填：代儲類商品可在此填寫接收帳號",
++    "couponPlaceholder": "輸入優惠碼",
++    "applyCoupon": "套用優惠碼",
++    "walletApply": "使用帳戶餘額折抵（可用",
++    "checkoutChannel": "2. 選擇付款管道",
++    "subtotal": "商品小計",
++    "lookupHint": "請輸入下單時使用的憑證",
++    "orderEmail": "下單信箱 *",
++    "orderPassword": "訂單密碼 *",
++    "optionalOrderNo": "指定訂單號（選填）",
++    "noOrders": "找不到此信箱關聯的訂單紀錄",
++    "noMatchingOrder": "憑證有效，但找不到指定訂單號",
++    "orderDelivered": "已完成 · 已發卡",
++    "clearKeyword": "清除「",
++    "sortStock": "庫存優先",
++    "catalogEmpty": "找不到符合的數位商品",
++    "catalogEmptyHint": "請嘗試更換關鍵字或切換回全部分類",
++    "registerTitle": "註冊 {siteName} 帳號",
++    "turnstileLabel": "Cloudflare 人機驗證",
++    "loginTitle": "登入個人中心",
++    "registerHint": "註冊後享有會員折扣、錢包餘額與完整訂單管理",
++    "loginHint": "登入後同步個人中心與歷史卡密",
++    "emailAddress": "電子信箱",
++    "inviteCode": "邀請碼（選填）",
++    "agreeTerms": "我已閱讀並同意服務條款與隱私權政策",
++    "registerAction": "立即註冊",
++    "loginAction": "立即登入",
++    "pageNotFound": "頁面不存在或已移動",
++    "back": "返回上一頁",
++    "productName": "商品名稱",
++    "variantAndQuantity": "規格與數量",
++    "delivery": "交付內容 / 卡密",
++    "orderNumber": "單號:",
++    "paymentChannel": "管道:",
++    "orderExpired": "訂單已逾時關閉",
++    "orderExpiredHelp": "未在規定時間內完成付款，請重新下單。",
++    "paymentSuccess": "付款成功",
++    "deliveryProof": "交付內容 / 卡密憑證",
++    "openOrder": "查看訂單詳情",
++    "continueShopping": "繼續逛逛",
++    "homeBack": "返回首頁",
++    "termsOne": "1. 標註「自動交付」的商品在付款確認後即刻發卡；請妥善保管訂單號與查單密碼。",
++    "termsTwo": "2. 質保期內如遇非人為因素導致的登入異常，請憑訂單號聯繫客服處理補發。",
++    "privacyOne": "1. 您在下單或查單時提供的信箱僅用於發卡通知與歷史憑證查詢。",
++    "privacyTwo": "2. 本站嚴格保護客戶資料隱私，絕不向第三方出售或洩露使用者資訊。",
++    "catalogBack": "返回商品目錄",
++    "stockLabel": "庫存:",
++    "instantStock": "自動交付",
++    "manualStock": "人工交付",
++    "warrantyBadge": "30 天售後質保",
++    "bulkExample": "批發階梯優惠：滿 3 件享 95 折 · 滿 10 件享 9 折",
++    "amountDue": "應付總額",
++    "discountPrefix": "（已享",
++    "discountSuffix": "折）",
++    "deliveryDescription": "付款完成後系統立即發送標準交付憑證，可在個人中心或訪客查單頁提取。",
++    "warrantyDescription": "本商品提供 30 天質保服務。如遇首次登入異常或與規格不符，請持訂單號聯繫 Telegram 客服 {'@'}dujiao_support。",
++    "faqQuestion": "Q: 付款後多久發貨？",
++    "faqAnswer": "A: 標註「自動交付」的商品在付款成功後 1 秒內發卡；「人工交付」在工作時段 15 分鐘內完成。",
++    "imageCaptchaDemo": "圖形驗證碼",
++    "filterProductCategories": "篩選商品分類...",
++    "categoryList": "分類清單",
++    "lookupExactNumber": "訂單號（選填）",
++    "toggleTheme": "切換深色／淺色模式",
++    "affiliateTitle": "推廣返利計劃",
++    "affiliateClicks": "累計推廣造訪",
++    "commissionHistory": "返利結算紀錄",
++    "commissionRate": "· 比例",
++    "apiTitle": "API 串接憑證",
++    "apiAppId": "App ID",
++    "apiSecret": "Secret Key",
++    "hide": "隱藏",
++    "show": "顯示",
++    "webhook": "非同步回呼 Webhook URL",
++    "save": "儲存",
++    "giftRedeemHint": "輸入禮品卡密立即儲入帳戶餘額（例如：",
++    "giftCode": "輸入禮品卡密，例如 GIFT-2026-8888",
++    "giftHistory": "歷史兌換紀錄",
++    "orderHistory": "我的訂單（",
++    "walletBalance": "帳戶餘額",
++    "pastOrders": "歷史訂單",
++    "availableCommission": "可提返利",
++    "activity": "最近活動",
++    "viewAllOrders": "查看全部訂單",
++    "nickname": "帳戶暱稱",
++    "boundEmail": "綁定信箱",
++    "telegramContact": "Telegram 聯絡方式",
++    "resellerTier": "分銷等級",
++    "resellerDiscount": "拿貨專屬折扣",
++    "resellerMonth": "本月分銷額",
++    "resellerEnabled": "您已開通分銷權限，可依站點設定使用分銷價格與 API 串接。",
++    "resellerDenied": "目前帳號尚未開通分銷權限",
++    "resellerApplicationsClosed": "本站暫未開放自助分銷申請。",
++    "applyReseller": "申請開通分銷",
++    "updatePassword": "更新密碼",
++    "totp": "兩步驟驗證 (2FA / Authenticator)",
++    "totpHint": "開啟後登入與重要資金操作需驗證動態 6 位密碼",
++    "enabled": "已開啟",
++    "disabled": "未開啟",
++    "walletAvailable": "目前可用餘額",
++    "recharge": "立即儲值",
++    "walletRecords": "帳務明細與儲值紀錄",
++    "imageCaptcha": "驗證圖形碼",
++    "captchaUnavailable": "驗證碼暫時無法使用",
++    "emailCode": "請輸入信箱驗證碼",
++    "sendEmailCode": "發送信箱驗證碼",
++    "agreementRequired": "請先閱讀並同意服務條款與隱私權政策",
++    "requestFailed": "請求失敗，請稍後再試",
++    "catalogError": "商品目錄暫時無法載入",
++    "refreshOrPay": "繼續付款 / 更新狀態",
++    "paymentCountdown": "等待付款 · 剩餘 {countdown}",
++    "delivered": "款項已確認，商品已自動交付",
++    "paidPendingDelivery": "款項已確認，請查看交付進度",
++    "noChannels": "沒有可用付款管道",
++    "chooseRechargeChannel": "請選擇儲值管道編號",
++    "resellerApplicationSubmitted": "已提交分銷申請",
++    "resellerOpen": "進入分銷管理",
++    "resellerNotEnabled": "尚未開通",
++    "giftRedeemed": "禮品卡兌換成功",
++    "passwordUpdated": "密碼已更新",
++    "totpCode": "請輸入動態驗證碼",
++    "totpSetup": "在驗證器中加入以下密鑰，再輸入動態驗證碼",
++    "recoveryCodes": "請妥善保管復原碼",
++    "showSecretKey": "顯示密鑰",
++    "hideSecretKey": "隱藏密鑰",
++    "copySecretNeedsGeneration": "目前只有密鑰末碼。若要複製完整密鑰，請先點選「產生新密鑰」。",
++    "webhookUnavailable": "目前帳號介面未設定 Webhook",
++    "apiAuthorized": "已授權",
++    "apiUnauthorized": "未授權",
++    "resellerPreview": "切換權限預覽",
++    "refreshPayment": "重新整理付款狀態"
++  },
++  "bento": {
++    "prototype": {
++      "cartList": "購物車清單",
++      "countPrefix": "共",
++      "configurationCountSuffix": "種配置",
++      "emptyCartTitle": "購物車空空如也",
++      "emptyCartHint": "去挑選您心儀的數位商品或儲值券吧。",
++      "browseStore": "瀏覽商城",
++      "configurationLabel": "配置:",
++      "removeItem": "刪除",
++      "costSummary": "費用結算小計",
++      "originalSubtotal": "商品原總額",
++      "discount": "優惠減免",
++      "totalPayable": "應付總計",
++      "goToCheckout": "前往結帳櫃檯",
++      "categoryBrowse": "分類瀏覽",
++      "switchCategory": "切換分類",
++      "stockRemaining": "餘量:",
++      "browseItem": "選購 >",
++      "checkoutTitle": "結帳櫃檯",
++      "deliveryContact": "交付憑據與聯絡方式",
++      "deliveryEmailRequired": "接收卡密信箱 (必填)",
++      "deliveryEmailHint": "用於接收訂單通知和交付卡密",
++      "guestPasswordRequired": "查詢密碼 (必填，用於保護訪客資產隱私)",
++      "guestPasswordHint": "憑此密碼日後在查單頁提取該訂單",
++      "choosePayment": "選擇結帳付款方式",
++      "usdtLabel": "USDT-TRC20",
++      "wechatLabel": "微信支付安全直連",
++      "alipayLabel": "支付寶當面付",
++      "orderSummary": "訂單清單明細",
++      "quantityPrefix": "x",
++      "finalAmount": "最終實付",
++      "createOrder": "建立訂單並前往付款",
++      "guestLookupTitle": "訪客查單中心",
++      "guestLookupIntro": "無需登入，輸入訂單憑據即可提取歷史卡密。",
++      "lookupByCredentials": "信箱 + 訂單密碼查詢",
++      "lookupByNumber": "訂單號精準直達",
++      "orderEmailRequired": "下單聯絡信箱 (必填)",
++      "orderPasswordRequired": "訂單查詢密碼 (必填)",
++      "orderPasswordHint": "結帳時填寫的密碼",
++      "verifyAndListOrders": "驗證並取得訂單清單",
++      "orderNumberRequired": "訂單號 (必填)",
++      "sampleOrderNumber": "例如: ORD-20261202-88910",
++      "retrieveOrder": "即刻精準調取",
++      "allCategories": "查看全部商品分類",
++      "filterCategoriesHint": "按需篩選 >",
++      "categoryIndex": "商品類目索引",
++      "heroBadge": "Bento 極速自動交付系統就緒",
++      "heroTitle": "智慧數位資產交易底座",
++      "heroSubtitle": "24 小時全自動卡密下發 · 端對端加密防盜 · 閃電出單",
++      "catalogTitle": "全線優質好物",
++      "itemCountSuffix": "個項目",
++      "buyNow": "立即選購",
++      "quickSearchTitle": "訂單極速檢索",
++      "encrypted": "ENCRYPTED",
++      "quickSearchIntro": "訪客或註冊用戶均可透過專屬憑據提取數位卡密。",
++      "quickSearchPlaceholder": "輸入 ORD- 訂單號直達",
++      "quickSearchAction": "即刻調取交付",
++      "fullLookupLink": "信箱+密碼多單查 >",
++      "guaranteesHeading": "Bento 平台信用憑據",
++      "automaticDelivery": "秒級自動交付",
++      "deliveryPromise": "付款成功後卡密直接端對端解密顯示",
++      "warranty": "7×24H 質保換新",
++      "warrantyTerms": "獨享封號必賠，工單與群客服回應",
++      "multiplePayments": "多鏈多通道結帳",
++      "multiplePaymentsHint": "支援 USDT / 微信直連 / 支付寶",
++      "receiptTitle": "查單詳情憑據",
++      "backToLookup": "返回查單",
++      "deliveredCodes": "交付資產卡密",
++      "copyCodes": "一鍵複製",
++      "invoiceSummary": "帳單明細彙總",
++      "productConfiguration": "商品配置",
++      "orderEmail": "下單聯絡信箱",
++      "orderedAt": "下單建立時間",
++      "totalPaid": "實付總額",
++      "showDelivery": "立即提取卡密 / 查看詳情",
++      "tryPaymentAgain": "重新嘗試付款",
++      "backToStore": "返回商城首頁",
++      "waitingPayment": "WAITING PAYMENT",
++      "pendingPaymentTitle": "收銀台 · 待付款訂單",
++      "accountMenu": "帳戶選單",
++      "memberActive": "會員正常在線",
++      "logout": "登出",
++      "stockStatus": "庫存狀態：",
++      "chooseVariant": "選擇規格配置",
++      "wholesaleRules": "批量採購優惠規則:",
++      "wholesalePrefix": "滿",
++      "wholesaleSuffix": "件，單價減至",
++      "serviceNotice": "服務與質保說明",
++      "unitPrice": "目前單價",
++      "searchResults": "搜尋結果",
++      "searchTextPrefix": "包含關鍵字 “",
++      "searchTextSuffix": "” 的項目",
++      "noMatchingProducts": "未比對到相關商品",
++      "noMatchingProductsHint": "請嘗試縮短搜尋詞或瀏覽全部分類。",
++      "backToCatalog": "返回全部清單",
++      "orderHistory": "我的全部歷史訂單",
++      "transactionCountSuffix": "筆交易",
++      "accountProfile": "個人基本資料",
++      "registeredEmail": "註冊信箱",
++      "memberLevel": "會員等級",
++      "registeredAt": "註冊時間",
++      "defaultCurrency": "預設貨幣",
++      "securityTitle": "安全與隱私設定",
++      "loginPassword": "登入密碼",
++      "passwordSecurityHint": "定期更新密碼以保障帳戶安全",
++      "updatePassword": "修改密碼",
++      "twoFactor": "兩步驗證 (2FA / Google Authenticator)",
++      "manageKeys": "管理密鑰",
++      "walletTitle": "我的資金錢包",
++      "walletReady": "可用餘額正常",
++      "currentBalance": "目前可用帳戶餘額 (CNY)",
++      "rechargeOptions": "快速儲值卡券 / 儲值面額",
++      "recharge50": "+50 元",
++      "recharge100": "+100 元",
++      "recharge500": "+500 元",
++      "loginTitle": "帳戶登入",
++      "loginHint": "登入以查看個人中心、錢包餘額與全部歷史訂單。",
++      "loginNow": "立即登入",
++      "needAccount": "還沒有帳號？",
++      "freeRegistration": "免費註冊",
++      "registrationTitle": "建立新帳戶",
++      "registrationHint": "享受專屬會員折扣與便捷儲值。",
++      "yourEmail": "您的信箱",
++      "setPassword": "設定密碼",
++      "passwordPlaceholder": "至少 6 個字元",
++      "createAccount": "完成註冊並登入",
++      "existingAccount": "已有帳號？",
++      "brandInitial": "B",
++      "brandName": "Bento",
++      "brandSuffix": "Ledger",
++      "storeTag": "Store",
++      "globalSearch": "搜尋商品或輸入 ORD- 訂單號後按 Enter...",
++      "quickLookup": "快速查單",
++      "accountPanelBrand": "Bento Ledger User Panel",
++      "prototypeVersion": "v2.4.0",
++      "storeServices": "商城服務",
++      "aiCategory": "AI 生產力",
++      "developerCategory": "雲端與開發者",
++      "customerSupport": "客戶支援",
++      "guestOrderFooter": "訪客查單",
++      "faqFooter": "常見問題",
++      "telegramFooter": "Telegram 客服",
++      "termsHeading": "條款保障",
++      "automaticDeliveryPolicy": "自動交付承諾",
++      "warrantyPolicy": "質保更換條款",
++      "privacyPolicy": "免責與隱私",
++      "copyright": "© 2026 Bento Ledger Frontend. Powered by dujiao-next engine.",
++      "footerStatus": "All system states verified: 100% OK",
++      "accountDrawer": "帳戶導覽選單",
++      "categoryDrawer": "商品全部分類",
++      "menuDrawer": "分類與選單",
++      "actionSuccess": "操作成功",
++      "logoutSuccess": "已安全登出",
++      "walletMenu": "錢包儲值",
++      "securityStatusHint": "進入安全設定管理兩步驗證",
++      "ordersUnavailable": "暫時無法取得訂單清單",
++      "walletUnavailable": "暫時無法取得錢包餘額",
++      "payAmount": "應付金額 ({currency})",
++      "paymentDeadline": "請在 {countdown} 內完成付款，逾時將自動關閉",
++      "openPayment": "開啟付款頁面",
++      "refreshPayment": "重新整理付款狀態",
++      "returnToOrder": "返回訂單",
++      "paymentDelivered": "付款成功 · 資產已交付",
++      "paymentReceived": "付款成功",
++      "paymentIncomplete": "付款未完成或已取消",
++      "deliveredDetails": "系統已自動完成數位資產下發，您可以立即提取。",
++      "pendingDelivery": "請在訂單詳情中查看交付進度。",
++      "paymentErrorHelp": "如遇到扣款延遲或通道異常，請聯絡線上支援。",
++      "autoDelivery": "自動發貨",
++      "manualDelivery": "人工交付",
++      "manualReview": "人工審核",
++      "autoDeliveryPlain": "自動發貨",
++      "manualReviewPlain": "人工審核"
++    },
++    "mobileLookup": "查單",
++    "searchOrdersPlaceholder": "輸入下單信箱或訂單編號後按 Enter 查詢…",
++    "discountApplied": "已享折扣優惠",
++    "lookup": {
++      "title": "訂單速查",
++      "subtitle": "輸入信箱與訂單密碼查看歷史訂單",
++      "emailLabel": "下單信箱",
++      "passwordLabel": "訂單密碼",
++      "passwordPlaceholder": "下單時設定的查詢密碼",
++      "orderIdLabel": "訂單編號",
++      "orderIdPlaceholder": "輸入訂單編號可查詢指定訂單（例如 DJ-…）",
++      "submitBtn": "查看歷史訂單",
++      "foundOrders": "找到歷史訂單",
++      "emailPlaceholder": "buyer{'@'}example.com"
++    },
++    "guarantees": {
++      "title": "服務保障",
++      "instant": "24 小時自動發卡，付款即交付",
++      "warranty": "保固期內異常可退換",
++      "support": "Telegram 即時客服"
++    },
++    "searchProducts": "搜商品",
++    "searchOrders": "依訂單編號查詢",
++    "catalog": "全部目錄",
++    "itemCount": "{count} 件商品",
++    "autoOnly": "僅自動交付",
++    "sortDefault": "預設排序",
++    "sortPriceAsc": "價格由低到高",
++    "sortPriceDesc": "價格由高到低",
++    "sortStock": "優先顯示有庫存",
++    "sortLabel": "依價格或庫存排序",
++    "supportTab": "售後與交付",
++    "checkoutNote": "前往結帳頁填寫優惠碼並選擇付款方式。優惠與應付金額以結帳結果為準。",
++    "loadFailed": "載入商品失敗，請重試。",
++    "decreaseQuantity": "減少數量",
++    "increaseQuantity": "增加數量",
++    "allLookupResults": "查看所有查單結果",
++    "searchOrdersMode": "查訂單",
++    "filterCategories": "篩選分類…",
++    "sortCaption": "排序:",
++    "orderLookup": "訂單速查",
++    "lookupButton": "查詢",
++    "editLookupCredentials": "修改查單憑證",
++    "serviceSupport": "服務保障",
++    "variantLabel": "選擇規格 / 方案",
++    "deliveryEmail": "接收卡密 / 通知信箱",
++    "applyCoupon": "套用",
++    "couponAtCheckout": "已帶入結帳頁，結帳時驗證優惠碼。",
++    "paymentAtCheckout": "在結帳時選擇付款方式"
++  },
+   "vault": {
+     "hero": {
+       "badge": "即時發貨 · 數位商品",
+@@ -169,6 +588,7 @@
+     }
+   },
+   "products": {
++    "emptySub": "請試著切換分類或清除目前的搜尋條件",
+     "priceAria": "價格 {price}",
+     "promotionPriceAria": "促銷價 {price}",
+     "originalPriceAria": "原價 {price}",
+@@ -1554,6 +1974,9 @@
+       "settlementHint": "鎖定金額在訂單確認期結束後自動轉為可用餘額；負餘額來自退款扣減，需後續利潤抵扣。"
+     },
+     "ledger": {
++    "generateApiSecret": "產生新密鑰",
++    "requestApiCredential": "申請憑證",
++    "confirmApiRotation": "產生新密鑰將取代目前的密鑰。確定繼續？",
+       "title": "帳務流水",
+       "description": "按類型和狀態查詢分銷帳務變動。",
+       "orderId": "訂單 ID"
+@@ -1624,6 +2047,7 @@
+     }
+   },
+   "orders": {
++    "statusCompleted": "已發卡",
+     "title": "我的訂單",
+     "subtitle": "查看訂單狀態與支付進度",
+     "continueShopping": "繼續購物",
+diff --git a/frontend/user/src/main.ts b/frontend/user/src/main.ts
+index 5e06b40..213aa37 100644
+--- a/frontend/user/src/main.ts
++++ b/frontend/user/src/main.ts
+@@ -7,6 +7,7 @@ import router, { warmupCommonRoutes } from './router'
+ import i18n, { detectLocale, setI18nLocale, warmupLocaleMessages } from './i18n'
+ import { useTelegramMiniAppStore } from './stores/telegramMiniApp'
+ import { initTemplateOverride } from './templates/registry'
++import './templates/storefrontConsole.js'
+ 
+ // 预览用：?template=vault 持久化激活模板（站长正式切换走站点配置）
+ initTemplateOverride()
+diff --git a/frontend/user/src/router/index.ts b/frontend/user/src/router/index.ts
+index 4fa9b6d..28373ff 100644
+--- a/frontend/user/src/router/index.ts
++++ b/frontend/user/src/router/index.ts
+@@ -3,7 +3,7 @@ import { useUserAuthStore } from '../stores/userAuth'
+ import { useAppStore } from '../stores/app'
+ import { useTelegramMiniAppStore } from '../stores/telegramMiniApp'
+ import { captureAffiliateFromRoute } from '../utils/affiliate'
+-import { templateView } from '../templates/registry'
++import { getActiveTemplate, templateView } from '../templates/registry'
+ import { GOOGLE_REDIRECT_FRONTEND_CALLBACK_PATH } from '../utils/googleRedirect'
+ import { waitForListScrollSignal } from '../utils/listScrollSignal'
+ 
+@@ -89,7 +89,7 @@ export const warmupCommonRoutes = () => {
+ 
+     const startWarmup = () => {
+         window.setTimeout(() => {
+-            scheduleIdleTask(() => runRouteWarmupQueue([...routeWarmupLoaders]))
++            if (getActiveTemplate() !== 'bento') scheduleIdleTask(() => runRouteWarmupQueue([...routeWarmupLoaders]))
+         }, 1200)
+     }
+ 
+@@ -139,6 +139,7 @@ const router = createRouter({
+         },
+         {
+             path: '/categories/:slug',
++            alias: '/category/:slug',
+             name: 'category-products',
+             component: () => {
+                 const appStore = useAppStore()
+@@ -167,6 +168,10 @@ const router = createRouter({
+             name: 'payment',
+             component: templateView('Payment', paymentViewLoader),
+         },
++        {
++            path: '/pay/:order_sn',
++            redirect: to => ({ name: 'payment', query: { ...to.query, order_no: String(to.params.order_sn) } }),
++        },
+         {
+             path: '/me',
+             name: 'personal-center',
+@@ -231,7 +236,9 @@ const router = createRouter({
+         },
+         {
+             path: '/reseller',
+-            component: resellerLayoutLoader,
++            component: () => getActiveTemplate() === 'bento'
++                ? import('../templates/bento/user/LedgerResellerRoute.vue')
++                : resellerLayoutLoader(),
+             meta: { requiresUserAuth: true, resellerConsole: true },
+             children: [
+                 { path: '', name: 'reseller-dashboard', component: () => import('../views/reseller/ResellerDashboard.vue') },
+@@ -267,6 +274,7 @@ const router = createRouter({
+             path: '/guest/orders/:order_no',
+             name: 'guest-order-detail',
+             component: templateView('GuestOrderDetail', () => import('../views/GuestOrderDetail.vue')),
++            props: () => getActiveTemplate() === 'bento' ? { guest: true } : {},
+         },
+         {
+             path: '/blog',
+@@ -291,23 +299,25 @@ const router = createRouter({
+         {
+             path: '/terms',
+             name: 'terms',
+-            component: templateView('Legal', () => import('../views/Legal.vue')),
++            component: templateView('Terms', () => import('../views/Legal.vue')),
+             props: { type: 'terms' }
+         },
+         {
+             path: '/privacy',
+             name: 'privacy',
+-            component: templateView('Legal', () => import('../views/Legal.vue')),
++            component: templateView('Privacy', () => import('../views/Legal.vue')),
+             props: { type: 'privacy' }
+         },
+         {
+             path: '/auth/login',
++            alias: '/login',
+             name: 'user-login',
+             component: templateView('auth/Login', loginViewLoader),
+             meta: { userGuest: true }
+         },
+         {
+             path: '/auth/register',
++            alias: '/register',
+             name: 'user-register',
+             component: templateView('auth/Register', () => import('../views/auth/Register.vue')),
+             meta: { userGuest: true }
+@@ -347,11 +357,15 @@ router.beforeEach(async (to, _from, next) => {
+         await appStore.loadConfig()
+     }
+ 
++    if (getActiveTemplate() === 'bento' && (to.name === 'home' || to.name === 'products')) {
++        void import('../templates/bento/catalogRequests').then(({ prefetchCatalog }) => prefetchCatalog(to.query)).catch(() => {})
++    }
++
+     if (to.meta.requiresUserAuth) {
+         if (!userAuthStore.isAuthenticated) {
+             const redirect = encodeURIComponent(to.fullPath)
+             next(`/auth/login?redirect=${redirect}`)
+-        } else if (to.meta.resellerConsole && !appStore.canAccessResellerConsole) {
++        } else if (to.meta.resellerConsole && !appStore.canAccessResellerConsole && !(getActiveTemplate() === 'bento' && to.name === 'reseller-dashboard')) {
+             next('/me/orders')
+         } else {
+             next()
+diff --git a/frontend/user/src/stores/buyNow.ts b/frontend/user/src/stores/buyNow.ts
+index c7e8469..3a7e398 100644
+--- a/frontend/user/src/stores/buyNow.ts
++++ b/frontend/user/src/stores/buyNow.ts
+@@ -1,3 +1,4 @@
++import { newCheckoutId } from '../utils/checkoutId'
+ import { defineStore } from 'pinia'
+ import { ref, computed } from 'vue'
+ import type { CartItem } from './cart'
+@@ -5,9 +6,12 @@ import type { CartItem } from './cart'
+ export const useBuyNowStore = defineStore('buyNow', () => {
+     const item = ref<CartItem | null>(null)
+ 
++    const checkoutId = ref('')
++
+     const hasItem = computed(() => item.value !== null)
+ 
+     const setItem = (newItem: CartItem) => {
++        checkoutId.value = newCheckoutId()
+         item.value = { ...newItem }
+     }
+ 
+@@ -18,6 +22,7 @@ export const useBuyNowStore = defineStore('buyNow', () => {
+     return {
+         item,
+         hasItem,
++        checkoutId,
+         setItem,
+         clear,
+     }
+diff --git a/frontend/user/src/stores/cart.ts b/frontend/user/src/stores/cart.ts
+index 62bd226..b33f557 100644
+--- a/frontend/user/src/stores/cart.ts
++++ b/frontend/user/src/stores/cart.ts
+@@ -1,3 +1,4 @@
++import { newCheckoutId } from '../utils/checkoutId'
+ import { defineStore } from 'pinia'
+ import { ref, computed } from 'vue'
+ 
+@@ -124,10 +125,19 @@ const loadCartItems = (): CartItem[] => {
+ 
+ export const useCartStore = defineStore('cart', () => {
+     const items = ref<CartItem[]>(loadCartItems())
++    const storageKey = 'cart_checkout_id'
++    const checkoutId = ref(localStorage.getItem(storageKey) || newCheckoutId())
++    if (items.value.length && !localStorage.getItem(storageKey)) localStorage.setItem(storageKey, checkoutId.value)
+ 
+     const totalItems = computed(() => items.value.reduce((sum, item) => sum + item.quantity, 0))
+ 
+-    const persist = () => {
++    const persist = (cartChanged = false) => {
++        const savedId = localStorage.getItem(storageKey)
++        if (!cartChanged && savedId && savedId !== checkoutId.value) return
++        if (cartChanged) {
++            checkoutId.value = newCheckoutId()
++            localStorage.setItem(storageKey, checkoutId.value)
++        }
+         localStorage.setItem('cart_items', JSON.stringify(items.value))
+     }
+ 
+@@ -189,7 +199,7 @@ export const useCartStore = defineStore('cart', () => {
+                 quantity: qty,
+             })
+         }
+-        persist()
++        persist(true)
+     }
+ 
+     const updateQuantity = (productId: number, quantity: number, skuId?: number) => {
+@@ -197,8 +207,9 @@ export const useCartStore = defineStore('cart', () => {
+         const target = items.value.find((entry) => cartIdentity(entry) === identity)
+         if (!target) return
+         const qty = clampCartQuantity(quantity, target.maxPurchaseQuantity, target.minPurchaseQuantity)
++        if (qty === target.quantity) return
+         target.quantity = qty
+-        persist()
++        persist(true)
+     }
+ 
+     const patchItem = (productId: number, skuId: number | undefined, patch: Partial<CartItem>) => {
+@@ -229,15 +240,29 @@ export const useCartStore = defineStore('cart', () => {
+     const removeItem = (productId: number, skuId?: number) => {
+         const identity = `${Math.trunc(Number(productId))}:${normalizeSkuId(skuId)}`
+         items.value = items.value.filter((entry) => cartIdentity(entry) !== identity)
+-        persist()
++        persist(true)
+     }
+ 
+     const clear = () => {
+         items.value = []
+-        persist()
++        persist(true)
++    }
++
++    // A slower response from an older tab must not clear a newer basket.
++    const clearCheckout = (submittedId: string) => {
++        if (checkoutId.value !== submittedId) return
++        const persistedId = localStorage.getItem(storageKey)
++        if (persistedId && persistedId !== submittedId) {
++            items.value = loadCartItems()
++            checkoutId.value = persistedId
++            return
++        }
++        clear()
+     }
+ 
+     return {
++        checkoutId,
++        clearCheckout,
+         items,
+         totalItems,
+         addItem,
+diff --git a/frontend/user/src/templates/registry.ts b/frontend/user/src/templates/registry.ts
+index e165cb4..d7ff065 100644
+--- a/frontend/user/src/templates/registry.ts
++++ b/frontend/user/src/templates/registry.ts
+@@ -4,13 +4,13 @@ import { useAppStore } from '../stores/app'
+  * 店面模板系统（站长全局切换 · 渐进并行迁移）
+  *
+  * - 当前激活模板优先级：本地预览覆盖(?template=) > 站点全局配置(storefront_template) > 上次访问时的模板 > 默认 classic
+- * - classic 沿用现有 ../views/*，vault 落在 ./vault/*，atelier 落在 ./atelier/*；
++ * - classic 沿用现有 ../views/*，其他模板页面在各自的子目录；
+  *   独立模板缺页时自动回退 classic，并通过各自 Layout/CSS 令牌统一整站视觉。
+  */
+ 
+-export type StorefrontTemplate = 'classic' | 'vault' | 'atelier'
++export type StorefrontTemplate = 'classic' | 'vault' | 'atelier' | 'bento'
+ 
+-export const STOREFRONT_TEMPLATES: StorefrontTemplate[] = ['classic', 'vault', 'atelier']
++export const STOREFRONT_TEMPLATES: StorefrontTemplate[] = ['classic', 'vault', 'atelier', 'bento']
+ export const DEFAULT_TEMPLATE: StorefrontTemplate = 'classic'
+ 
+ const OVERRIDE_KEY = 'dj-storefront-template'
+@@ -65,6 +65,8 @@ export const initTemplateOverride = (): void => {
+         const param = new URLSearchParams(window.location.search).get('template')
+         if (param === 'reset') {
+             localStorage.removeItem(OVERRIDE_KEY)
++        } else if (param === 'ledger') {
++            localStorage.setItem(OVERRIDE_KEY, 'bento')
+         } else if (isTemplate(param)) {
+             localStorage.setItem(OVERRIDE_KEY, param)
+         }
+@@ -90,6 +92,7 @@ export const getActiveTemplate = (): StorefrontTemplate => {
+ // 各独立模板页面（按需动态加载）。key 形如 './vault/Home.vue'、'./atelier/Home.vue'
+ const vaultViews = import.meta.glob('./vault/**/*.vue')
+ const atelierViews = import.meta.glob('./atelier/**/*.vue')
++const bentoViews = import.meta.glob('./bento/**/*.vue')
+ 
+ type ViewLoader = () => Promise<unknown>
+ 
+@@ -100,11 +103,22 @@ type ViewLoader = () => Promise<unknown>
+ export const templateView = (name: string, classicLoader: ViewLoader): ViewLoader => {
+     return () => {
+         const active = getActiveTemplate()
++        const sharedName = name === 'Terms' || name === 'Privacy' ? 'Legal' : name
+         if (active === 'vault') {
+-            const loader = vaultViews[`./vault/${name}.vue`]
++            const loader = vaultViews[`./vault/${sharedName}.vue`]
+             if (loader) return loader()
+         } else if (active === 'atelier') {
+-            const loader = atelierViews[`./atelier/${name}.vue`]
++            const loader = atelierViews[`./atelier/${sharedName}.vue`]
++            if (loader) return loader()
++        } else if (active === 'bento') {
++            const ledgerViews: Record<string, string> = {
++                Home: 'Home', Products: 'Home', Payment: 'Pay',
++                GuestOrderDetail: 'OrderDetail', PersonalCenter: 'user/UserCenterLayout',
++                'auth/Login': 'Login', 'auth/Register': 'Register',
++                Terms: 'Terms', Privacy: 'Privacy', About: 'Terms',
++            }
++            const viewName = ledgerViews[name] ?? name
++            const loader = bentoViews[`./bento/${viewName}.vue`]
+             if (loader) return loader()
+         }
+         return classicLoader()
+diff --git a/internal/app/container/services_foundation.go b/internal/app/container/services_foundation.go
+index 85b7894..653b643 100644
+--- a/internal/app/container/services_foundation.go
++++ b/internal/app/container/services_foundation.go
+@@ -128,6 +128,7 @@ func (c *Container) initIdentityAndCatalogServices() {
+ 	c.AffiliateService = affiliateapp.NewService(c.AffiliateRepo, c.UserStore, c.OrderStore, c.ProductRepo, c.ProductSKURepo, c.SettingService)
+ 	productServices := catalogproductbootstrap.New(catalogproductbootstrap.Dependencies{
+ 		Products:          c.ProductRepo,
++		CategoryCounts:    c.ProductRepo,
+ 		SKUs:              c.ProductSKURepo,
+ 		CardSecrets:       c.CardSecretRepo,
+ 		CardSecretBatches: c.CardSecretBatchRepo,
+diff --git a/internal/app/httpserver/router.go b/internal/app/httpserver/router.go
+index fc3a9ba..bb2dfef 100644
+--- a/internal/app/httpserver/router.go
++++ b/internal/app/httpserver/router.go
+@@ -47,6 +47,7 @@ import (
+ 	notificationtransport "github.com/dujiao-next/internal/modules/notification/transport/http"
+ 	procurementtransport "github.com/dujiao-next/internal/modules/procurement/transport/http"
+ 	promotiontransport "github.com/dujiao-next/internal/modules/promotion/transport/http"
++	resellercontract "github.com/dujiao-next/internal/modules/reseller/contract"
+ 	settingstransport "github.com/dujiao-next/internal/modules/settings/transport/http"
+ 	sitemapbrand "github.com/dujiao-next/internal/modules/sitemap/infrastructure/settingsbrand"
+ 	sitemaptransport "github.com/dujiao-next/internal/modules/sitemap/transport/http"
+@@ -110,7 +111,9 @@ func SetupRouter(cfg *config.Config, c *container.Container) *gin.Engine {
+ 		SKUMappings:  c.SKUMappingRepo,
+ 		RelatedPosts: c.ContentPostService,
+ 	})
+-	publicCategoryHandler := categoryhttp.NewPublicHandler(c.CategoryService)
++	publicCategoryHandler := categoryhttp.NewPublicHandler(c.CategoryService, func(tenant resellercontract.TenantContext) (map[uint]int64, error) {
++		return c.ProductReadService.CountPublicByCategory(tenant, c.ResellerStore)
++	})
+ 	adminContentHandler := contenttransport.NewAdminHandler(
+ 		c.ContentPostService,
+ 		c.ContentPostCategoryService,
+diff --git a/internal/bootstrap/catalogproduct/public_http.go b/internal/bootstrap/catalogproduct/public_http.go
+index 5e005ad..1a7c150 100644
+--- a/internal/bootstrap/catalogproduct/public_http.go
++++ b/internal/bootstrap/catalogproduct/public_http.go
+@@ -2,6 +2,7 @@ package catalogproductbootstrap
+ 
+ import (
+ 	productapplication "github.com/dujiao-next/internal/modules/catalog/product/application"
++	productcontract "github.com/dujiao-next/internal/modules/catalog/product/contract"
+ 	productdomain "github.com/dujiao-next/internal/modules/catalog/product/domain"
+ 	producthttp "github.com/dujiao-next/internal/modules/catalog/product/transport/http"
+ 	promotionapp "github.com/dujiao-next/internal/modules/promotion/application"
+@@ -31,8 +32,9 @@ func (adapter publicProductAdapter) ListPublicForTenant(
+ 	tenant reseller.TenantContext,
+ 	categoryID, search string,
+ 	page, pageSize int,
++	options productcontract.PublicCatalogOptions,
+ ) ([]productdomain.Product, int64, error) {
+-	return adapter.products.ListPublicForTenant(tenant, adapter.hidden, categoryID, search, page, pageSize)
++	return adapter.products.ListPublicForTenant(tenant, adapter.hidden, categoryID, search, page, pageSize, options)
+ }
+ 
+ func (adapter publicProductAdapter) GetPublicBySlugForTenant(
+diff --git a/internal/bootstrap/catalogproduct/services.go b/internal/bootstrap/catalogproduct/services.go
+index a0d566d..e3ba2bf 100644
+--- a/internal/bootstrap/catalogproduct/services.go
++++ b/internal/bootstrap/catalogproduct/services.go
+@@ -61,6 +61,7 @@ type OrderReader interface {
+ // Dependencies 是 Product 三组应用用例的装配依赖。
+ type Dependencies struct {
+ 	Products          ProductStore
++	CategoryCounts    productapplication.PublicCategoryCounter
+ 	SKUs              SKUStore
+ 	CardSecrets       CardSecretStore
+ 	CardSecretBatches CardSecretBatchStore
+@@ -199,9 +200,10 @@ func (adapter priceDeleteAdapter) DeleteByProduct(productID uint) error {
+ // New 显式装配 Product 查询、管理和写入用例。
+ func New(dependencies Dependencies) Services {
+ 	read := productapplication.NewService(productapplication.Options{
+-		Products:   dependencies.Products,
+-		Categories: dependencies.Categories,
+-		Stock:      dependencies.CardSecrets,
++		Products:       dependencies.Products,
++		Categories:     dependencies.Categories,
++		Stock:          dependencies.CardSecrets,
++		CategoryCounts: dependencies.CategoryCounts,
+ 	})
+ 	admin := productadmin.NewAdminService(productadmin.Options{
+ 		Products:     dependencies.Products,
+diff --git a/internal/bootstrap/order/adapters.go b/internal/bootstrap/order/adapters.go
+index 5d5b69c..795ba08 100644
+--- a/internal/bootstrap/order/adapters.go
++++ b/internal/bootstrap/order/adapters.go
+@@ -344,8 +344,8 @@ type orderCreateAdapter struct {
+ 	orders *orderapp.OrderService
+ }
+ 
+-func (a orderCreateAdapter) CreateOrder(input ordertransport.CreateOrderInput) (*orderdomain.Order, error) {
+-	order, err := a.orders.CreateOrder(orderapp.CreateOrderInput{
++func (a orderCreateAdapter) CreateOrder(input ordertransport.CreateOrderInput, attempt string) (*orderdomain.Order, bool, error) {
++	order, replayed, err := a.orders.CreateCheckoutOrder(orderapp.CreateOrderInput{
+ 		UserID:              input.UserID,
+ 		Tenant:              input.Tenant,
+ 		Items:               mapServiceOrderItems(input.Items),
+@@ -354,8 +354,8 @@ func (a orderCreateAdapter) CreateOrder(input ordertransport.CreateOrderInput) (
+ 		AffiliateVisitorKey: input.AffiliateVisitorKey,
+ 		ClientIP:            input.ClientIP,
+ 		ManualFormData:      input.ManualFormData,
+-	})
+-	return order, mapOrderTransportError(err)
++	}, attempt)
++	return order, replayed, mapOrderTransportError(err)
+ }
+ 
+ func (a orderCreateAdapter) CreateGuestOrder(input ordertransport.CreateGuestOrderInput) (*orderdomain.Order, error) {
+diff --git a/internal/constants/constants.go b/internal/constants/constants.go
+index 3a33fbe..107a32a 100644
+--- a/internal/constants/constants.go
++++ b/internal/constants/constants.go
+@@ -537,6 +537,7 @@ const (
+ 	StorefrontTemplateClassic = "classic"
+ 	StorefrontTemplateVault   = "vault"
+ 	StorefrontTemplateAtelier = "atelier"
++	StorefrontTemplateBento   = "bento"
+ 	StorefrontTemplateDefault = StorefrontTemplateClassic
+ )
+ 
+diff --git a/internal/modules/catalog/category/transport/http/public_handler.go b/internal/modules/catalog/category/transport/http/public_handler.go
+index d99fea0..fd11ea2 100644
+--- a/internal/modules/catalog/category/transport/http/public_handler.go
++++ b/internal/modules/catalog/category/transport/http/public_handler.go
+@@ -1,10 +1,13 @@
+ package categoryhttp
+ 
+ import (
++	"github.com/dujiao-next/internal/logger"
+ 	categorydomain "github.com/dujiao-next/internal/modules/catalog/category/domain"
+ 	categorypresenter "github.com/dujiao-next/internal/modules/catalog/category/transport/presenter"
++	reseller "github.com/dujiao-next/internal/modules/reseller/contract"
+ 	"github.com/dujiao-next/internal/platform/http/ginutil"
+ 	"github.com/dujiao-next/internal/platform/http/response"
++	"github.com/dujiao-next/internal/shared/catalogthumb"
+ 
+ 	"github.com/gin-gonic/gin"
+ )
+@@ -14,14 +17,20 @@ type PublicQueries interface {
+ }
+ 
+ type PublicHandler struct {
+-	queries PublicQueries
++	queries       PublicQueries
++	countProducts func(reseller.TenantContext) (map[uint]int64, error)
+ }
+ 
+-func NewPublicHandler(queries PublicQueries) *PublicHandler {
+-	if queries == nil {
+-		panic("category public handler: queries are nil")
++type categoriesWithProductCounts struct {
++	Categories    []categorypresenter.Category `json:"categories"`
++	ProductCounts map[uint]int64               `json:"product_counts,omitempty"`
++}
++
++func NewPublicHandler(queries PublicQueries, countProducts func(reseller.TenantContext) (map[uint]int64, error)) *PublicHandler {
++	if queries == nil || countProducts == nil {
++		panic("category public handler: required dependency is nil")
+ 	}
+-	return &PublicHandler{queries: queries}
++	return &PublicHandler{queries: queries, countProducts: countProducts}
+ }
+ 
+ func (handler *PublicHandler) List(c *gin.Context) {
+@@ -30,5 +39,45 @@ func (handler *PublicHandler) List(c *gin.Context) {
+ 		ginutil.RespondError(c, response.CodeInternal, "error.category_fetch_failed", err)
+ 		return
+ 	}
+-	response.Success(c, categorypresenter.List(categories))
++	presented := categorypresenter.List(categories)
++	if c.Query("thumbs") == "1" {
++		for i := range presented {
++			presented[i].Icon = catalogthumb.URL(presented[i].Icon, c.Request.Host)
++		}
++	}
++	if c.Query("include_product_counts") != "1" {
++		response.Success(c, presented)
++		return
++	}
++
++	result := categoriesWithProductCounts{Categories: presented}
++	direct, err := handler.countProducts(reseller.TenantOrMain(c.Request.Context()))
++	if err != nil {
++		logger.Warnw("public_category_product_counts_failed", "error", err)
++	} else {
++		result.ProductCounts = aggregateProductCounts(presented, direct)
++	}
++	response.Success(c, result)
++}
++
++// Parent listings include direct children, while the storefront total counts each product once.
++func aggregateProductCounts(categories []categorypresenter.Category, direct map[uint]int64) map[uint]int64 {
++	counts := make(map[uint]int64, len(categories)+1)
++	counts[0] = 0
++	for _, total := range direct {
++		counts[0] += total
++	}
++	roots := make(map[uint]bool, len(categories))
++	for _, category := range categories {
++		counts[category.ID] = direct[category.ID]
++		if category.ParentID == 0 {
++			roots[category.ID] = true
++		}
++	}
++	for _, category := range categories {
++		if roots[category.ParentID] {
++			counts[category.ParentID] += direct[category.ID]
++		}
++	}
++	return counts
+ }
+diff --git a/internal/modules/catalog/product/application/application_test.go b/internal/modules/catalog/product/application/application_test.go
+index 4357b74..b0ff307 100644
+--- a/internal/modules/catalog/product/application/application_test.go
++++ b/internal/modules/catalog/product/application/application_test.go
+@@ -88,6 +88,7 @@ func TestListPublicForTenantBuildsVisibilityFilterBeforePagination(t *testing.T)
+ 		"keyword",
+ 		2,
+ 		20,
++		productcontract.PublicCatalogOptions{},
+ 	)
+ 	if err != nil {
+ 		t.Fatalf("ListPublicForTenant returned error: %v", err)
+@@ -115,7 +116,7 @@ func TestQueryServiceUsesProductContractErrors(t *testing.T) {
+ 		t.Fatalf("GetPublicBySlug want contract not-found error, got %v", err)
+ 	}
+ 	resellerID := uint(9)
+-	if _, _, err := service.ListPublicForTenant(resellercontract.TenantContext{ResellerID: &resellerID}, nil, "", "", 1, 20); !errors.Is(err, productcontract.ErrResellerProductNotListed) {
++	if _, _, err := service.ListPublicForTenant(resellercontract.TenantContext{ResellerID: &resellerID}, nil, "", "", 1, 20, productcontract.PublicCatalogOptions{}); !errors.Is(err, productcontract.ErrResellerProductNotListed) {
+ 		t.Fatalf("ListPublicForTenant want contract not-listed error, got %v", err)
+ 	}
+ }
+diff --git a/internal/modules/catalog/product/application/query.go b/internal/modules/catalog/product/application/query.go
+index f9b9e51..50dc622 100644
+--- a/internal/modules/catalog/product/application/query.go
++++ b/internal/modules/catalog/product/application/query.go
+@@ -32,6 +32,11 @@ type HiddenProductRepository interface {
+ 	ListHiddenProductIDs(resellerID uint) ([]uint, error)
+ }
+ 
++// PublicCategoryCounter returns direct category counts for the visible catalog.
++type PublicCategoryCounter interface {
++	CountPublicByCategory(excludedIDs []uint) (map[uint]int64, error)
++}
++
+ // StockCounter 是商品库存聚合所需的最小卡密库存端口。
+ type StockCounter interface {
+ 	CountStockByProductIDs(productIDs []uint) ([]cardsecretcontract.SKUStockCount, error)
+@@ -39,24 +44,27 @@ type StockCounter interface {
+ 
+ // Options 描述 Product 读取应用服务的端口和领域错误。
+ type Options struct {
+-	Products   ProductRepository
+-	Categories CategoryRepository
+-	Stock      StockCounter
++	Products       ProductRepository
++	Categories     CategoryRepository
++	Stock          StockCounter
++	CategoryCounts PublicCategoryCounter
+ }
+ 
+ // Service 编排商品查询、租户可见性和库存聚合。
+ type Service struct {
+-	products   ProductRepository
+-	categories CategoryRepository
+-	stock      StockCounter
++	products       ProductRepository
++	categories     CategoryRepository
++	stock          StockCounter
++	categoryCounts PublicCategoryCounter
+ }
+ 
+ // NewService 创建 Product 读取应用服务。
+ func NewService(options Options) *Service {
+ 	return &Service{
+-		products:   options.Products,
+-		categories: options.Categories,
+-		stock:      options.Stock,
++		products:       options.Products,
++		categories:     options.Categories,
++		stock:          options.Stock,
++		categoryCounts: options.CategoryCounts,
+ 	}
+ }
+ 
+@@ -80,34 +88,48 @@ func (s *Service) ListPublic(categoryID, search string, page, pageSize int) ([]p
+ }
+ 
+ // ListPublicForTenant 获取当前租户上下文的公开商品列表。
+-func (s *Service) ListPublicForTenant(tenant reseller.TenantContext, resellerRepo HiddenProductRepository, categoryID, search string, page, pageSize int) ([]productdomain.Product, int64, error) {
+-	if !tenant.IsReseller() {
+-		return s.ListPublic(categoryID, search, page, pageSize)
+-	}
+-	if tenant.ResellerID == nil || resellerRepo == nil {
+-		return nil, 0, productcontract.ErrResellerProductNotListed
+-	}
++func (s *Service) ListPublicForTenant(tenant reseller.TenantContext, resellerRepo HiddenProductRepository, categoryID, search string, page, pageSize int, options productcontract.PublicCatalogOptions) ([]productdomain.Product, int64, error) {
+ 	categoryIDs, err := expandPublicCategoryIDs(s.categories, categoryID)
+ 	if err != nil {
+ 		return nil, 0, err
+ 	}
+-	hiddenIDs, err := resellerRepo.ListHiddenProductIDs(*tenant.ResellerID)
++	hiddenIDs, err := publicHiddenProductIDs(tenant, resellerRepo)
+ 	if err != nil {
+ 		return nil, 0, err
+ 	}
+ 	filter := productcontract.ListFilter{
+-		Page:              page,
+-		PageSize:          pageSize,
+-		CategoryID:        categoryID,
+-		CategoryIDs:       categoryIDs,
+-		Search:            search,
+-		OnlyActive:        true,
+-		WithCategory:      true,
+-		ExcludeProductIDs: hiddenIDs,
++		Page:                 page,
++		PageSize:             pageSize,
++		CategoryID:           categoryID,
++		CategoryIDs:          categoryIDs,
++		Search:               search,
++		OnlyActive:           true,
++		WithCategory:         true,
++		ExcludeProductIDs:    hiddenIDs,
++		PublicCatalogOptions: options,
+ 	}
+ 	return s.products.List(filter)
+ }
+ 
++// CountPublicByCategory returns direct counts using the same tenant exclusions as the public product list.
++func (s *Service) CountPublicByCategory(tenant reseller.TenantContext, resellerRepo HiddenProductRepository) (map[uint]int64, error) {
++	hiddenIDs, err := publicHiddenProductIDs(tenant, resellerRepo)
++	if err != nil {
++		return nil, err
++	}
++	return s.categoryCounts.CountPublicByCategory(hiddenIDs)
++}
++
++func publicHiddenProductIDs(tenant reseller.TenantContext, resellerRepo HiddenProductRepository) ([]uint, error) {
++	if !tenant.IsReseller() {
++		return nil, nil
++	}
++	if resellerRepo == nil {
++		return nil, productcontract.ErrResellerProductNotListed
++	}
++	return resellerRepo.ListHiddenProductIDs(*tenant.ResellerID)
++}
++
+ // ListForUpstreamSync 上游同步专用：可选包含已下架商品，便于下游识别下架状态
+ // includeInactive=true 时返回所有未软删商品（含 is_active=false）
+ func (s *Service) ListForUpstreamSync(updatedAfter *time.Time, includeInactive bool, page, pageSize int) ([]productdomain.Product, int64, error) {
+diff --git a/internal/modules/catalog/product/contract/repository.go b/internal/modules/catalog/product/contract/repository.go
+index f34b3b3..214a715 100644
+--- a/internal/modules/catalog/product/contract/repository.go
++++ b/internal/modules/catalog/product/contract/repository.go
+@@ -6,11 +6,18 @@ import (
+ 	productdomain "github.com/dujiao-next/internal/modules/catalog/product/domain"
+ )
+ 
++// PublicCatalogOptions controls the optional storefront catalog view.
++type PublicCatalogOptions struct {
++	SoldOutLast bool
++	AutoOnly    bool
++}
++
+ // ListFilter 描述 Catalog 商品列表的持久化筛选条件。
+ //
+ // IsActive 与 OnlyActive 都是上架状态条件，分工不同：OnlyActive 是公开侧强制的
+ // 「必须上架」开关；IsActive 是后台可选的三态筛选，nil 不限、true 仅已上架、false 仅已下架。
+ type ListFilter struct {
++	PublicCatalogOptions
+ 	Page               int
+ 	PageSize           int
+ 	CategoryID         string
+diff --git a/internal/modules/catalog/product/integrationtest/application/product_reseller_public_test.go b/internal/modules/catalog/product/integrationtest/application/product_reseller_public_test.go
+index 55b81f5..ace7c15 100644
+--- a/internal/modules/catalog/product/integrationtest/application/product_reseller_public_test.go
++++ b/internal/modules/catalog/product/integrationtest/application/product_reseller_public_test.go
+@@ -1,7 +1,10 @@
+ package integrationtest
+ 
+ import (
++	"encoding/json"
+ 	"fmt"
++	"net/http"
++	"net/http/httptest"
+ 	"testing"
+ 	"time"
+ 
+@@ -36,13 +39,16 @@ import (
+ 	cartdomain "github.com/dujiao-next/internal/modules/cart/domain"
+ 	cartgormstore "github.com/dujiao-next/internal/modules/cart/infrastructure/gormstore"
+ 	categorygormstore "github.com/dujiao-next/internal/modules/catalog/category/infrastructure/gormstore"
++	categoryhttp "github.com/dujiao-next/internal/modules/catalog/category/transport/http"
+ 	mappinggormstore "github.com/dujiao-next/internal/modules/catalog/mapping/infrastructure/gormstore"
+ 	memberlevelgormstore "github.com/dujiao-next/internal/modules/memberlevel/infrastructure/gormstore"
+ 	reseller "github.com/dujiao-next/internal/modules/reseller/contract"
+ 	"github.com/dujiao-next/internal/shared/jsonmap"
+ 	"github.com/dujiao-next/internal/shared/money"
++	"github.com/gin-gonic/gin"
+ 	"github.com/glebarez/sqlite"
+ 	"github.com/shopspring/decimal"
++	"github.com/stretchr/testify/require"
+ 	"gorm.io/gorm"
+ )
+ 
+@@ -75,8 +81,10 @@ func newProductServiceForResellerPublicTest(t *testing.T) (catalogproductbootstr
+ 		t.Fatalf("auto migrate product reseller public tables failed: %v", err)
+ 	}
+ 
++	productRepo := productgormstore.NewProductStore(db)
+ 	svc := catalogproductbootstrap.New(catalogproductbootstrap.Dependencies{
+-		Products:          productgormstore.NewProductStore(db),
++		Products:          productRepo,
++		CategoryCounts:    productRepo,
+ 		SKUs:              productgormstore.NewSKUStore(db),
+ 		CardSecrets:       cardsecretgormstore.New(db),
+ 		CardSecretBatches: cardsecretgormstore.NewBatch(db),
+@@ -173,7 +181,7 @@ func TestProductServiceListPublicForTenantExcludesResellerHiddenProductsBeforePa
+ 	createResellerPublicSetting(t, db, resellerdomain.ProductSetting{ResellerID: profile.ID, ProductID: partialSKUHidden.ID, SKUID: partialHiddenSKUs[0].ID, IsListed: false, PricingMode: resellerdomain.PricingModeInherit})
+ 
+ 	tenant := reseller.ResellerTenantContext("shop.example.test", profile.ID, owner.ID, "shop.example.test")
+-	rows, total, err := svc.Read.ListPublicForTenant(tenant, resellerRepo, "", "", 1, 20)
++	rows, total, err := svc.Read.ListPublicForTenant(tenant, resellerRepo, "", "", 1, 20, productcontract.PublicCatalogOptions{})
+ 	if err != nil {
+ 		t.Fatalf("ListPublicForTenant failed: %v", err)
+ 	}
+@@ -212,3 +220,81 @@ func TestProductServiceGetPublicBySlugForTenantRejectsHiddenProduct(t *testing.T
+ 		t.Fatalf("expected productcontract.ErrNotFound for hidden detail, got %v", err)
+ 	}
+ }
++
++func TestPublicCategoryProductCounts(t *testing.T) {
++	services, resellerRepo, db := newProductServiceForResellerPublicTest(t)
++	createCategory := func(slug string, parentID uint, active bool) uint {
++		category := categorydomain.Category{
++			Slug: slug, ParentID: parentID, IsActive: active, NameJSON: jsonmap.JSON{"en-US": slug},
++		}
++		require.NoError(t, db.Create(&category).Error)
++		if !active {
++			require.NoError(t, db.Model(&category).Update("is_active", false).Error)
++		}
++		return category.ID
++	}
++	root := createCategory("root", 0, true)
++	child := createCategory("child", root, true)
++	empty := createCategory("empty", root, true)
++	inactive := createCategory("inactive", 0, false)
++	seedResellerPublicProduct(t, db, root, "direct", 1)
++	hidden, _ := seedResellerPublicProduct(t, db, child, "child-product", 1)
++	draft, _ := seedResellerPublicProduct(t, db, root, "draft", 1)
++	require.NoError(t, db.Model(&draft).Update("is_active", false).Error)
++	deleted, _ := seedResellerPublicProduct(t, db, root, "deleted", 1)
++	require.NoError(t, productgormstore.NewProductStore(db).Delete(fmt.Sprint(deleted.ID)))
++	seedResellerPublicProduct(t, db, inactive, "inactive-category-product", 1)
++
++	owner := userdomain.User{Email: "category-counts-owner@example.test", PasswordHash: "hash"}
++	require.NoError(t, db.Create(&owner).Error)
++	profile := resellerdomain.Profile{UserID: owner.ID, Status: resellerdomain.ProfileStatusActive}
++	require.NoError(t, db.Create(&profile).Error)
++	createResellerPublicSetting(t, db, resellerdomain.ProductSetting{
++		ResellerID: profile.ID, ProductID: hidden.ID, IsListed: false, PricingMode: resellerdomain.PricingModeInherit,
++	})
++
++	counterCalls := 0
++	handler := categoryhttp.NewPublicHandler(categorygormstore.NewCategoryStore(db), func(tenant reseller.TenantContext) (map[uint]int64, error) {
++		counterCalls++
++		return services.Read.CountPublicByCategory(tenant, resellerRepo)
++	})
++	engine := gin.New()
++	categoryhttp.RegisterPublicRoutes(engine.Group("/public"), handler)
++	request := func(path string, tenant reseller.TenantContext) json.RawMessage {
++		req := httptest.NewRequest(http.MethodGet, path, nil)
++		req = req.WithContext(reseller.WithTenantContext(req.Context(), tenant))
++		rec := httptest.NewRecorder()
++		engine.ServeHTTP(rec, req)
++		require.Equal(t, http.StatusOK, rec.Code)
++		var envelope struct{ Data json.RawMessage }
++		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &envelope))
++		return envelope.Data
++	}
++
++	main := reseller.MainTenantContext("main.example.test")
++	var legacy []json.RawMessage
++	require.NoError(t, json.Unmarshal(request("/public/categories", main), &legacy))
++	require.Len(t, legacy, 3)
++	require.Zero(t, counterCalls)
++
++	for _, test := range []struct {
++		name   string
++		tenant reseller.TenantContext
++		counts map[uint]int64
++	}{
++		{"main", main, map[uint]int64{0: 2, root: 2, child: 1, empty: 0}},
++		{"reseller", reseller.ResellerTenantContext("shop.example.test", profile.ID, owner.ID, "shop.example.test"),
++			map[uint]int64{0: 1, root: 1, child: 0, empty: 0}},
++	} {
++		t.Run(test.name, func(t *testing.T) {
++			var result struct {
++				Categories []json.RawMessage
++				Counts     map[uint]int64 `json:"product_counts"`
++			}
++			require.NoError(t, json.Unmarshal(request("/public/categories?include_product_counts=1", test.tenant), &result))
++			require.Equal(t, legacy, result.Categories)
++			require.Equal(t, test.counts, result.Counts)
++		})
++	}
++	require.Equal(t, 2, counterCalls)
++}
+diff --git a/internal/modules/catalog/product/integrationtest/transport/public_price_http_test.go b/internal/modules/catalog/product/integrationtest/transport/public_price_http_test.go
+index 89f03e7..3fee441 100644
+--- a/internal/modules/catalog/product/integrationtest/transport/public_price_http_test.go
++++ b/internal/modules/catalog/product/integrationtest/transport/public_price_http_test.go
+@@ -12,6 +12,7 @@ import (
+ 	promotiondomain "github.com/dujiao-next/internal/modules/promotion/domain"
+ 
+ 	"github.com/dujiao-next/internal/constants"
++	productcontract "github.com/dujiao-next/internal/modules/catalog/product/contract"
+ 	productdomain "github.com/dujiao-next/internal/modules/catalog/product/domain"
+ 	producthttp "github.com/dujiao-next/internal/modules/catalog/product/transport/http"
+ 	productpresenter "github.com/dujiao-next/internal/modules/catalog/product/transport/presenter"
+@@ -31,7 +32,7 @@ type staticPublicProductQueries struct {
+ 	product productdomain.Product
+ }
+ 
+-func (s staticPublicProductQueries) ListPublicForTenant(reseller.TenantContext, string, string, int, int) ([]productdomain.Product, int64, error) {
++func (s staticPublicProductQueries) ListPublicForTenant(reseller.TenantContext, string, string, int, int, productcontract.PublicCatalogOptions) ([]productdomain.Product, int64, error) {
+ 	return []productdomain.Product{s.product}, 1, nil
+ }
+ 
+diff --git a/internal/modules/catalog/product/store/gormstore/product_store.go b/internal/modules/catalog/product/store/gormstore/product_store.go
+index 3ebe376..5ef4f5f 100644
+--- a/internal/modules/catalog/product/store/gormstore/product_store.go
++++ b/internal/modules/catalog/product/store/gormstore/product_store.go
+@@ -51,8 +51,7 @@ func (r *ProductStore) List(filter productcontract.ListFilter) ([]productdomain.
+ 		query = query.Preload("Category", "deleted_at IS NULL")
+ 	}
+ 	if filter.OnlyActive {
+-		query = query.Where("products.is_active = ?", true)
+-		query = query.Where("EXISTS (SELECT 1 FROM categories c WHERE c.id = products.category_id AND c.is_active = ? AND c.deleted_at IS NULL)", true)
++		query = withPublicVisibility(query)
+ 		query = query.Preload("SKUs", func(db *gorm.DB) *gorm.DB {
+ 			return db.Where("deleted_at IS NULL AND is_active = ?", true).Order("sort_order DESC, id ASC")
+ 		})
+@@ -78,7 +77,7 @@ func (r *ProductStore) List(filter productcontract.ListFilter) ([]productdomain.
+ 	}
+ 	if search := strings.TrimSpace(filter.Search); search != "" {
+ 		like := "%" + search + "%"
+-		condition, argCount := gormutil.BuildLocalizedLikeCondition(r.db, []string{"slug"}, []string{"title_json", "description_json"})
++		condition, argCount := gormutil.BuildLocalizedLikeCondition(r.db, []string{"products.slug"}, []string{"products.title_json", "products.description_json"})
+ 		searchQuery := r.db.Where(condition, gormutil.RepeatLikeArgs(like, argCount)...)
+ 
+ 		skuCondition, skuArgCount := gormutil.BuildLocalizedLikeCondition(r.db, []string{"ps.sku_code"}, nil)
+@@ -88,7 +87,7 @@ func (r *ProductStore) List(filter productcontract.ListFilter) ([]productdomain.
+ 		)
+ 
+ 		if numericID, err := strconv.ParseUint(search, 10, 64); err == nil && numericID > 0 {
+-			searchQuery = searchQuery.Or("id = ?", uint(numericID))
++			searchQuery = searchQuery.Or("products.id = ?", uint(numericID))
+ 		}
+ 		query = query.Where(searchQuery)
+ 	}
+@@ -114,20 +113,77 @@ func (r *ProductStore) List(filter productcontract.ListFilter) ([]productdomain.
+ 		}
+ 	}
+ 
++	if filter.AutoOnly {
++		query = query.Where("(products.fulfillment_type = 'auto' OR (products.fulfillment_type = 'upstream' AND EXISTS (SELECT 1 FROM product_mappings pm WHERE pm.local_product_id = products.id AND pm.deleted_at IS NULL AND pm.upstream_fulfillment_type = 'auto')))")
++	}
+ 	var total int64
+ 	if err := query.Count(&total).Error; err != nil {
+ 		return nil, 0, err
+ 	}
+ 
++	order := "products.sort_order DESC, products.created_at DESC"
++	if filter.SoldOutLast {
++		order += ", products.id DESC"
++		// Keep each displayed root category together, including its children.
++		query = query.Joins("JOIN categories cat ON cat.id = products.category_id").
++			Joins("LEFT JOIN categories parent_cat ON parent_cat.id = cat.parent_id AND parent_cat.deleted_at IS NULL AND parent_cat.is_active = true").
++			Order("COALESCE(parent_cat.sort_order, cat.sort_order) DESC, COALESCE(parent_cat.id, cat.id) ASC").
++			Order(catalogSoldOutRank)
++	}
+ 	query = gormutil.ApplyPagination(query, filter.Page, filter.PageSize)
+ 
+-	if err := query.Order("sort_order DESC, created_at DESC").Find(&products).Error; err != nil {
++	if err := query.Order(order).Find(&products).Error; err != nil {
+ 		return nil, 0, err
+ 	}
+ 
+ 	return products, total, nil
+ }
+ 
++// Keep this in sync with the public stock presenter. Unknown upstream stock is
++// available, and a legacy card (sku_id 0) can be assigned to an active SKU.
++const catalogSoldOutRank = `CASE products.fulfillment_type
++ WHEN 'upstream' THEN CASE
++   WHEN NOT EXISTS (SELECT 1 FROM product_mappings pm JOIN sku_mappings sm ON sm.product_mapping_id = pm.id AND sm.deleted_at IS NULL
++                    WHERE pm.local_product_id = products.id AND pm.deleted_at IS NULL) THEN 0
++   WHEN EXISTS (SELECT 1 FROM product_mappings pm JOIN sku_mappings sm ON sm.product_mapping_id = pm.id AND sm.deleted_at IS NULL
++                JOIN product_skus ps ON ps.id = sm.local_sku_id AND ps.product_id = products.id AND ps.deleted_at IS NULL AND ps.is_active = true
++                WHERE pm.local_product_id = products.id AND pm.deleted_at IS NULL AND sm.upstream_is_active = true
++                  AND (sm.upstream_stock = -1 OR sm.upstream_stock > 0)) THEN 0 ELSE 1 END
++ WHEN 'auto' THEN CASE WHEN EXISTS (SELECT 1 FROM card_secrets cs WHERE cs.product_id = products.id AND cs.deleted_at IS NULL AND cs.status = 'available'
++                AND EXISTS (SELECT 1 FROM product_skus ps WHERE ps.product_id = products.id AND ps.deleted_at IS NULL AND ps.is_active = true
++                            AND (ps.id = cs.sku_id OR COALESCE(cs.sku_id, 0) = 0))) THEN 0 ELSE 1 END
++ ELSE CASE WHEN EXISTS (SELECT 1 FROM product_skus ps WHERE ps.product_id = products.id AND ps.deleted_at IS NULL AND ps.is_active = true
++                         AND (ps.manual_stock_total = -1 OR ps.manual_stock_total > 0)) THEN 0
++           WHEN NOT EXISTS (SELECT 1 FROM product_skus ps WHERE ps.product_id = products.id AND ps.deleted_at IS NULL AND ps.is_active = true)
++                AND (products.manual_stock_total = -1 OR products.manual_stock_total > 0) THEN 0 ELSE 1 END
++ END`
++
++func withPublicVisibility(query *gorm.DB) *gorm.DB {
++	return query.Where("products.is_active = ?", true).
++		Where("EXISTS (SELECT 1 FROM categories c WHERE c.id = products.category_id AND c.is_active = ? AND c.deleted_at IS NULL)", true)
++}
++
++// CountPublicByCategory groups visible products without loading product, SKU, or price data.
++func (r *ProductStore) CountPublicByCategory(excludedIDs []uint) (map[uint]int64, error) {
++	query := withPublicVisibility(r.db.Model(&productdomain.Product{}).Where("products.deleted_at IS NULL"))
++	if len(excludedIDs) > 0 {
++		query = query.Where("products.id NOT IN ?", excludedIDs)
++	}
++	var rows []struct {
++		CategoryID uint
++		Total      int64
++	}
++	if err := query.Select("products.category_id, COUNT(*) AS total").
++		Group("products.category_id").Scan(&rows).Error; err != nil {
++		return nil, err
++	}
++	counts := make(map[uint]int64, len(rows))
++	for _, row := range rows {
++		counts[row.CategoryID] = row.Total
++	}
++	return counts, nil
++}
++
+ func applyStockStatusFilter(query *gorm.DB, status string, lowStockThreshold int) *gorm.DB {
+ 	if query == nil || status == "" {
+ 		return query
+diff --git a/internal/modules/catalog/product/store/gormstore/product_store_test.go b/internal/modules/catalog/product/store/gormstore/product_store_test.go
+index e73e914..abcf527 100644
+--- a/internal/modules/catalog/product/store/gormstore/product_store_test.go
++++ b/internal/modules/catalog/product/store/gormstore/product_store_test.go
+@@ -751,3 +751,31 @@ func TestProductRepositoryListUpdatedAfterIncludesStockChanges(t *testing.T) {
+ 		t.Fatalf("unexpected incremental rows: sku=%v card=%v untouched=%v", got[skuChanged.ID], got[cardChanged.ID], got[untouched.ID])
+ 	}
+ }
++
++func TestCatalogSoldOutLastBeforePagination(t *testing.T) {
++	repo, db := setupProductStoreTest(t)
++	available := createManualProduct(t, repo, "rank-available", -1, 0, 0)
++	automatic := createAutoProduct(t, repo, "rank-auto")
++	createManualSKU(t, db, automatic.ID, "DEFAULT", 0, 0, 0, true)
++	createAvailableCardSecrets(t, db, automatic.ID, 1)
++	empty := createManualProduct(t, repo, "rank-empty", -1, 0, 0)
++	createManualSKU(t, db, empty.ID, "EMPTY", 0, 0, 0, true)
++	// A higher merchandising priority cannot move an unavailable product above stock.
++	if err := db.Model(empty).Update("sort_order", 100).Error; err != nil {
++		t.Fatal(err)
++	}
++	filter := productcontract.ListFilter{OnlyActive: true, PageSize: 1, Search: "rank-", PublicCatalogOptions: productcontract.PublicCatalogOptions{SoldOutLast: true}}
++	for i, want := range []uint{automatic.ID, available.ID, empty.ID} {
++		filter.Page = i + 1
++		rows, total, err := repo.List(filter)
++		if err != nil || total != 3 || len(rows) != 1 || rows[0].ID != want {
++			t.Fatalf("page %d want %d: %#v total %d err %v", i+1, want, rows, total, err)
++		}
++	}
++	filter.AutoOnly = true
++	filter.Page = 1
++	rows, total, err := repo.List(filter)
++	if err != nil || total != 1 || len(rows) != 1 || rows[0].ID != automatic.ID {
++		t.Fatalf("auto only: %#v total %d err %v", rows, total, err)
++	}
++}
+diff --git a/internal/modules/catalog/product/transport/http/public_handler.go b/internal/modules/catalog/product/transport/http/public_handler.go
+index ed1fcf8..e979d27 100644
+--- a/internal/modules/catalog/product/transport/http/public_handler.go
++++ b/internal/modules/catalog/product/transport/http/public_handler.go
+@@ -29,7 +29,7 @@ const publicRelatedPostsLimit = 6
+ 
+ // PublicProductQueries 是公开商品列表/详情所需的最小用例接口。
+ type PublicProductQueries interface {
+-	ListPublicForTenant(tenant reseller.TenantContext, categoryID, search string, page, pageSize int) ([]productdomain.Product, int64, error)
++	ListPublicForTenant(tenant reseller.TenantContext, categoryID, search string, page, pageSize int, options productcontract.PublicCatalogOptions) ([]productdomain.Product, int64, error)
+ 	GetPublicBySlugForTenant(tenant reseller.TenantContext, slug string) (*productdomain.Product, error)
+ 	ApplyAutoStockCounts(products []productdomain.Product) error
+ }
+@@ -108,11 +108,19 @@ func isResellerTenant(tenant reseller.TenantContext) bool {
+ // GetProducts 获取商品列表
+ func (h *PublicHandler) GetProducts(c *gin.Context) {
+ 	page, pageSize := ginutil.ParsePagination(c)
++	cards := c.Query("view") == "ledger-cards"
++	if cards {
++		page, pageSize = ginutil.ParsePaginationWithBounds(c, "page", "page_size", 20, 300)
++	}
+ 	categoryID := c.Query("category_id")
+ 	search := strings.TrimSpace(c.Query("search"))
+ 	tenant := tenantFromRequest(c)
+ 
+-	products, total, err := h.products.ListPublicForTenant(tenant, categoryID, search, page, pageSize)
++	options := productcontract.PublicCatalogOptions{
++		SoldOutLast: c.Query("sold_out_last") == "1",
++		AutoOnly:    c.Query("auto_only") == "1",
++	}
++	products, total, err := h.products.ListPublicForTenant(tenant, categoryID, search, page, pageSize, options)
+ 	if err != nil {
+ 		ginutil.RespondError(c, response.CodeInternal, "error.product_fetch_failed", err)
+ 		return
+@@ -150,6 +158,14 @@ func (h *PublicHandler) GetProducts(c *gin.Context) {
+ 	}
+ 
+ 	pagination := response.BuildPagination(page, pageSize, total)
++	if cards {
++		result := make([]productpresenter.CatalogCard, 0, len(decorated))
++		for _, p := range decorated {
++			result = append(result, productpresenter.NewCatalogCard(p, c.Request.Host))
++		}
++		response.SuccessWithPage(c, result, pagination)
++		return
++	}
+ 	response.SuccessWithPage(c, decorated, pagination)
+ }
+ 
+diff --git a/internal/modules/order/application/order_service.go b/internal/modules/order/application/order_service.go
+index 4900b2b..c8c20c6 100644
+--- a/internal/modules/order/application/order_service.go
++++ b/internal/modules/order/application/order_service.go
+@@ -2,6 +2,7 @@ package application
+ 
+ import (
+ 	"errors"
++	"fmt"
+ 	"strings"
+ 	"time"
+ 
+@@ -227,10 +228,34 @@ var allowedTransitions = map[string]map[string]bool{
+ 
+ // CreateOrder 创建订单
+ func (s *OrderService) CreateOrder(input CreateOrderInput) (*orderdomain.Order, error) {
++	order, _, err := s.CreateCheckoutOrder(input, "")
++	return order, err
++}
++
++// CreateCheckoutOrder returns replayed=true when the same member checkout has already created an order.
++func (s *OrderService) CreateCheckoutOrder(input CreateOrderInput, attempt string) (*orderdomain.Order, bool, error) {
+ 	if input.UserID == 0 {
+-		return nil, ErrInvalidOrderItem
++		return nil, false, ErrInvalidOrderItem
++	}
++	var key *string
++	if attempt != "" {
++		scope := orderScopeFromTenant(input.Tenant)
++		var resellerID uint
++		if scope.ResellerID != nil {
++			resellerID = *scope.ResellerID
++		}
++		scopedKey := fmt.Sprintf("%d:%d:%s", input.UserID, resellerID, strings.ToLower(attempt))
++		key = &scopedKey
++		prior, err := s.orderStore.GetByCheckoutKey(scopedKey)
++		if err != nil {
++			return nil, false, ErrOrderFetchFailed
++		}
++		if prior != nil {
++			return prior, true, nil
++		}
+ 	}
+-	return s.createOrder(orderCreateParams{
++	order, err := s.createOrder(orderCreateParams{
++		CheckoutKey:         key,
+ 		UserID:              input.UserID,
+ 		Tenant:              input.Tenant,
+ 		Items:               input.Items,
+@@ -242,6 +267,18 @@ func (s *OrderService) CreateOrder(input CreateOrderInput) (*orderdomain.Order,
+ 		SkipRiskControl:     input.SkipRiskControl,
+ 		SkipIPRiskControl:   input.SkipIPRiskControl,
+ 	})
++	if err != nil && key != nil {
++		// A competing transaction can win during stock validation or insertion.
++		// Its unique key commits atomically with the order, stock and coupon usage.
++		prior, lookupErr := s.orderStore.GetByCheckoutKey(*key)
++		if lookupErr != nil {
++			return nil, false, ErrOrderFetchFailed
++		}
++		if prior != nil {
++			return prior, true, nil
++		}
++	}
++	return order, false, err
+ }
+ 
+ // CreateGuestOrder 游客创建订单
+@@ -272,6 +309,7 @@ func (s *OrderService) CreateGuestOrder(input CreateGuestOrderInput) (*orderdoma
+ }
+ 
+ type orderCreateParams struct {
++	CheckoutKey              *string
+ 	UserID                   uint
+ 	GuestEmail               string
+ 	GuestPassword            string
+@@ -506,6 +544,7 @@ func (s *OrderService) createOrder(input orderCreateParams) (*orderdomain.Order,
+ 	expiresAt := now.Add(time.Duration(expireMinutes) * time.Minute)
+ 	order := &orderdomain.Order{
+ 		OrderNo:                 generateOrderNo(),
++		CheckoutKey:             input.CheckoutKey,
+ 		UserID:                  input.UserID,
+ 		GuestEmail:              input.GuestEmail,
+ 		GuestPassword:           input.GuestPassword,
+diff --git a/internal/modules/order/contract/store.go b/internal/modules/order/contract/store.go
+index 1763461..3ab12f8 100644
+--- a/internal/modules/order/contract/store.go
++++ b/internal/modules/order/contract/store.go
+@@ -21,6 +21,7 @@ import (
+ // 事务通过 WithinTransaction 暴露模块端口，不向应用层泄漏 ORM 连接。
+ type Store interface {
+ 	Create(order *orderdomain.Order, items []orderdomain.OrderItem) error
++	GetByCheckoutKey(key string) (*orderdomain.Order, error)
+ 	GetByID(id uint) (*orderdomain.Order, error)
+ 	GetByIDs(ids []uint) ([]orderdomain.Order, error)
+ 	ResolveReceiverEmailByOrderID(orderID uint) (string, error)
+diff --git a/internal/modules/order/domain/order.go b/internal/modules/order/domain/order.go
+index 9b2a808..cd1ab7c 100644
+--- a/internal/modules/order/domain/order.go
++++ b/internal/modules/order/domain/order.go
+@@ -9,40 +9,41 @@ import (
+ 
+ // Order 订单表
+ type Order struct {
+-	ID                      uint         `gorm:"primarykey" json:"id"`                                                             // 主键
+-	OrderNo                 string       `gorm:"uniqueIndex;not null" json:"order_no"`                                             // 订单编号
+-	ParentID                *uint        `gorm:"index;index:idx_orders_risk_pending,priority:4" json:"parent_id,omitempty"`        // 父订单ID
+-	UserID                  uint         `gorm:"index;not null;index:idx_orders_risk_pending,priority:2" json:"user_id,omitempty"` // 用户ID（游客订单为 0）
+-	GuestEmail              string       `gorm:"index" json:"guest_email,omitempty"`                                               // 游客邮箱
+-	GuestPassword           string       `gorm:"type:varchar(200)" json:"-"`                                                       // 游客订单密码
+-	GuestLocale             string       `gorm:"type:varchar(20)" json:"guest_locale,omitempty"`                                   // 游客语言
+-	Status                  string       `gorm:"index;not null;index:idx_orders_risk_pending,priority:3" json:"status"`            // 订单状态
+-	Currency                string       `gorm:"not null" json:"currency"`                                                         // 币种
+-	OriginalAmount          money.Amount `gorm:"type:decimal(20,2);not null;default:0" json:"original_amount"`                     // 原始金额
+-	DiscountAmount          money.Amount `gorm:"type:decimal(20,2);not null;default:0" json:"discount_amount"`                     // 优惠金额
+-	MemberDiscountAmount    money.Amount `gorm:"type:decimal(20,2);not null;default:0" json:"member_discount_amount"`              // 会员优惠金额
+-	PromotionDiscountAmount money.Amount `gorm:"type:decimal(20,2);not null;default:0" json:"promotion_discount_amount"`           // 活动价优惠金额
+-	WholesaleDiscountAmount money.Amount `gorm:"type:decimal(20,2);not null;default:0" json:"wholesale_discount_amount"`           // 批发价优惠金额
+-	TotalAmount             money.Amount `gorm:"type:decimal(20,2);not null;default:0" json:"total_amount"`                        // 实付金额
+-	WalletPaidAmount        money.Amount `gorm:"type:decimal(20,2);not null;default:0" json:"wallet_paid_amount"`                  // 钱包支付金额
+-	OnlinePaidAmount        money.Amount `gorm:"type:decimal(20,2);not null;default:0" json:"online_paid_amount"`                  // 在线支付金额
+-	RefundedAmount          money.Amount `gorm:"type:decimal(20,2);not null;default:0" json:"refunded_amount"`                     // 已退款金额（退回钱包）
+-	MemberLevelID           *uint        `gorm:"index" json:"member_level_id,omitempty"`                                           // 下单时等级快照
+-	CouponID                *uint        `gorm:"index" json:"coupon_id,omitempty"`                                                 // 优惠券ID
+-	PromotionID             *uint        `gorm:"index" json:"promotion_id,omitempty"`                                              // 活动价ID（单品订单）
+-	AffiliateProfileID      *uint        `gorm:"index" json:"affiliate_profile_id,omitempty"`                                      // 推广返利关联用户ID快照
+-	AffiliateCode           string       `gorm:"type:varchar(32);index" json:"affiliate_code,omitempty"`                           // 推广返利联盟ID快照
+-	ResellerID              *uint        `gorm:"index" json:"reseller_id,omitempty"`                                               // 分销商ID，主站订单为 NULL
+-	ResellerDomain          string       `gorm:"type:varchar(255);index" json:"reseller_domain,omitempty"`                         // 下单分销域名快照
+-	ResellerProfitAmount    money.Amount `gorm:"type:decimal(20,2);not null;default:0" json:"reseller_profit_amount"`              // 分销差价快照
+-	ClientIP                string       `gorm:"type:varchar(64)" json:"client_ip,omitempty"`                                      // 下单客户端IP
+-	RiskIP                  string       `gorm:"type:varchar(80);index;index:idx_orders_risk_pending,priority:1" json:"-"`         // 规范化风控IP（IPv6按/64）
+-	ExpiresAt               *time.Time   `gorm:"index" json:"expires_at"`                                                          // 过期时间
+-	PaidAt                  *time.Time   `gorm:"index" json:"paid_at"`                                                             // 支付时间
+-	CanceledAt              *time.Time   `gorm:"index" json:"canceled_at"`                                                         // 取消时间
+-	CreatedAt               time.Time    `gorm:"index" json:"created_at"`                                                          // 创建时间
+-	UpdatedAt               time.Time    `gorm:"index" json:"updated_at"`                                                          // 更新时间
+-	DeletedAt               *time.Time   `gorm:"index;index:idx_orders_risk_pending,priority:5" json:"-"`                          // 软删除时间
++	ID                      uint         `gorm:"primarykey" json:"id"`                                                                 // 主键
++	OrderNo                 string       `gorm:"uniqueIndex;not null" json:"order_no"`                                                 // 订单编号
++	CheckoutKey             *string      `gorm:"size:90;uniqueIndex:uidx_orders_checkout_key,where:checkout_key IS NOT NULL" json:"-"` // Scoped member checkout attempt, parent orders only.
++	ParentID                *uint        `gorm:"index;index:idx_orders_risk_pending,priority:4" json:"parent_id,omitempty"`            // 父订单ID
++	UserID                  uint         `gorm:"index;not null;index:idx_orders_risk_pending,priority:2" json:"user_id,omitempty"`     // 用户ID（游客订单为 0）
++	GuestEmail              string       `gorm:"index" json:"guest_email,omitempty"`                                                   // 游客邮箱
++	GuestPassword           string       `gorm:"type:varchar(200)" json:"-"`                                                           // 游客订单密码
++	GuestLocale             string       `gorm:"type:varchar(20)" json:"guest_locale,omitempty"`                                       // 游客语言
++	Status                  string       `gorm:"index;not null;index:idx_orders_risk_pending,priority:3" json:"status"`                // 订单状态
++	Currency                string       `gorm:"not null" json:"currency"`                                                             // 币种
++	OriginalAmount          money.Amount `gorm:"type:decimal(20,2);not null;default:0" json:"original_amount"`                         // 原始金额
++	DiscountAmount          money.Amount `gorm:"type:decimal(20,2);not null;default:0" json:"discount_amount"`                         // 优惠金额
++	MemberDiscountAmount    money.Amount `gorm:"type:decimal(20,2);not null;default:0" json:"member_discount_amount"`                  // 会员优惠金额
++	PromotionDiscountAmount money.Amount `gorm:"type:decimal(20,2);not null;default:0" json:"promotion_discount_amount"`               // 活动价优惠金额
++	WholesaleDiscountAmount money.Amount `gorm:"type:decimal(20,2);not null;default:0" json:"wholesale_discount_amount"`               // 批发价优惠金额
++	TotalAmount             money.Amount `gorm:"type:decimal(20,2);not null;default:0" json:"total_amount"`                            // 实付金额
++	WalletPaidAmount        money.Amount `gorm:"type:decimal(20,2);not null;default:0" json:"wallet_paid_amount"`                      // 钱包支付金额
++	OnlinePaidAmount        money.Amount `gorm:"type:decimal(20,2);not null;default:0" json:"online_paid_amount"`                      // 在线支付金额
++	RefundedAmount          money.Amount `gorm:"type:decimal(20,2);not null;default:0" json:"refunded_amount"`                         // 已退款金额（退回钱包）
++	MemberLevelID           *uint        `gorm:"index" json:"member_level_id,omitempty"`                                               // 下单时等级快照
++	CouponID                *uint        `gorm:"index" json:"coupon_id,omitempty"`                                                     // 优惠券ID
++	PromotionID             *uint        `gorm:"index" json:"promotion_id,omitempty"`                                                  // 活动价ID（单品订单）
++	AffiliateProfileID      *uint        `gorm:"index" json:"affiliate_profile_id,omitempty"`                                          // 推广返利关联用户ID快照
++	AffiliateCode           string       `gorm:"type:varchar(32);index" json:"affiliate_code,omitempty"`                               // 推广返利联盟ID快照
++	ResellerID              *uint        `gorm:"index" json:"reseller_id,omitempty"`                                                   // 分销商ID，主站订单为 NULL
++	ResellerDomain          string       `gorm:"type:varchar(255);index" json:"reseller_domain,omitempty"`                             // 下单分销域名快照
++	ResellerProfitAmount    money.Amount `gorm:"type:decimal(20,2);not null;default:0" json:"reseller_profit_amount"`                  // 分销差价快照
++	ClientIP                string       `gorm:"type:varchar(64)" json:"client_ip,omitempty"`                                          // 下单客户端IP
++	RiskIP                  string       `gorm:"type:varchar(80);index;index:idx_orders_risk_pending,priority:1" json:"-"`             // 规范化风控IP（IPv6按/64）
++	ExpiresAt               *time.Time   `gorm:"index" json:"expires_at"`                                                              // 过期时间
++	PaidAt                  *time.Time   `gorm:"index" json:"paid_at"`                                                                 // 支付时间
++	CanceledAt              *time.Time   `gorm:"index" json:"canceled_at"`                                                             // 取消时间
++	CreatedAt               time.Time    `gorm:"index" json:"created_at"`                                                              // 创建时间
++	UpdatedAt               time.Time    `gorm:"index" json:"updated_at"`                                                              // 更新时间
++	DeletedAt               *time.Time   `gorm:"index;index:idx_orders_risk_pending,priority:5" json:"-"`                              // 软删除时间
+ 
+ 	Items []OrderItem `gorm:"foreignKey:OrderID" json:"items,omitempty"` // 订单项
+ 	// 关联
+diff --git a/internal/modules/order/infrastructure/gormstore/order_store.go b/internal/modules/order/infrastructure/gormstore/order_store.go
+index 8a9ac1e..052d67b 100644
+--- a/internal/modules/order/infrastructure/gormstore/order_store.go
++++ b/internal/modules/order/infrastructure/gormstore/order_store.go
+@@ -337,6 +337,19 @@ func (r *Store) GetByIDAndUserScoped(id uint, userID uint, scope ordercontract.T
+ 	return &order, nil
+ }
+ 
++// GetByCheckoutKey returns the receipt identity; replaying a checkout never starts payment again.
++func (r *Store) GetByCheckoutKey(key string) (*orderdomain.Order, error) {
++	var order orderdomain.Order
++	err := r.db.Select("id", "order_no").Where("checkout_key = ? AND parent_id IS NULL AND deleted_at IS NULL", key).Take(&order).Error
++	if errors.Is(err, gorm.ErrRecordNotFound) {
++		return nil, nil
++	}
++	if err != nil {
++		return nil, err
++	}
++	return &order, nil
++}
++
+ // GetByOrderNoAndUserScoped 按订单号获取用户订单详情，并强制限定当前前台租户范围。
+ func (r *Store) GetByOrderNoAndUserScoped(orderNo string, userID uint, scope ordercontract.TenantScope) (*orderdomain.Order, error) {
+ 	var order orderdomain.Order
+diff --git a/internal/modules/order/transport/http/create_handler.go b/internal/modules/order/transport/http/create_handler.go
+index 233dd88..ff1604a 100644
+--- a/internal/modules/order/transport/http/create_handler.go
++++ b/internal/modules/order/transport/http/create_handler.go
+@@ -24,7 +24,7 @@ import (
+ 
+ // OrderCreateService 订单创建端口。
+ type OrderCreateService interface {
+-	CreateOrder(input CreateOrderInput) (*orderdomain.Order, error)
++	CreateOrder(input CreateOrderInput, attempt string) (*orderdomain.Order, bool, error)
+ 	CreateGuestOrder(input CreateGuestOrderInput) (*orderdomain.Order, error)
+ }
+ 
+@@ -58,6 +58,7 @@ type OrderPaymentCreator interface {
+ 
+ // CreateOrderAndPayRequest 创建订单并发起支付请求
+ type CreateOrderAndPayRequest struct {
++	CheckoutID          string                  `json:"checkout_id" binding:"omitempty,len=32,hexadecimal"`
+ 	Items               []OrderItemRequest      `json:"items" binding:"required"`
+ 	CouponCode          string                  `json:"coupon_code"`
+ 	AffiliateCode       string                  `json:"affiliate_code"`
+@@ -108,7 +109,7 @@ func (h *CreateHandler) CreateOrder(c *gin.Context) {
+ 		return
+ 	}
+ 
+-	order, err := h.orders.CreateOrder(CreateOrderInput{
++	order, _, err := h.orders.CreateOrder(CreateOrderInput{
+ 		UserID:              uid,
+ 		Tenant:              tenantFromRequest(c),
+ 		Items:               mapOrderItems(req.Items),
+@@ -117,7 +118,7 @@ func (h *CreateHandler) CreateOrder(c *gin.Context) {
+ 		AffiliateVisitorKey: req.AffiliateVisitorKey,
+ 		ClientIP:            c.ClientIP(),
+ 		ManualFormData:      req.ManualFormData,
+-	})
++	}, "")
+ 	if err != nil {
+ 		respondUserOrderCreateError(c, err)
+ 		return
+@@ -173,7 +174,7 @@ func (h *CreateHandler) CreateOrderAndPay(c *gin.Context) {
+ 		return
+ 	}
+ 
+-	order, err := h.orders.CreateOrder(CreateOrderInput{
++	order, replayed, err := h.orders.CreateOrder(CreateOrderInput{
+ 		UserID:              uid,
+ 		Tenant:              tenantFromRequest(c),
+ 		Items:               mapOrderItems(req.Items),
+@@ -182,12 +183,16 @@ func (h *CreateHandler) CreateOrderAndPay(c *gin.Context) {
+ 		AffiliateVisitorKey: req.AffiliateVisitorKey,
+ 		ClientIP:            c.ClientIP(),
+ 		ManualFormData:      req.ManualFormData,
+-	})
++	}, req.CheckoutID)
+ 	if err != nil {
+ 		respondUserOrderCreateError(c, err)
+ 		return
+ 	}
+ 
++	if replayed {
++		response.Success(c, gin.H{"order_no": order.OrderNo})
++		return
++	}
+ 	orderResp := orderpresenter.NewOrderDetail(order)
+ 	enrichOrderWithAllowedChannels(h.payments, order, &orderResp)
+ 
+diff --git a/internal/modules/settings/application/site_normalize.go b/internal/modules/settings/application/site_normalize.go
+index 6d3d4d7..078fde0 100644
+--- a/internal/modules/settings/application/site_normalize.go
++++ b/internal/modules/settings/application/site_normalize.go
+@@ -332,13 +332,11 @@ func normalizeSiteTemplateMode(raw interface{}) string {
+ 	return "card"
+ }
+ 
+-// normalizeStorefrontTemplate 归一化店面模板，允许 "classic"、"vault" 或 "atelier"，默认 "classic"。
++// normalizeStorefrontTemplate 将店面模板名称限制为已注册的值。
+ func normalizeStorefrontTemplate(raw interface{}) string {
+-	switch normalizeSettingText(raw) {
+-	case constants.StorefrontTemplateVault:
+-		return constants.StorefrontTemplateVault
+-	case constants.StorefrontTemplateAtelier:
+-		return constants.StorefrontTemplateAtelier
++	switch template := normalizeSettingText(raw); template {
++	case constants.StorefrontTemplateVault, constants.StorefrontTemplateAtelier, constants.StorefrontTemplateBento:
++		return template
+ 	default:
+ 		return constants.StorefrontTemplateDefault
+ 	}
+diff --git a/internal/modules/settings/application/site_normalize_test.go b/internal/modules/settings/application/site_normalize_test.go
+index 827ba8c..15e1c48 100644
+--- a/internal/modules/settings/application/site_normalize_test.go
++++ b/internal/modules/settings/application/site_normalize_test.go
+@@ -759,6 +759,8 @@ func TestNormalizeStorefrontTemplate(t *testing.T) {
+ 		{raw: "  vault  ", want: constants.StorefrontTemplateVault},
+ 		{raw: "atelier", want: constants.StorefrontTemplateAtelier},
+ 		{raw: "  atelier  ", want: constants.StorefrontTemplateAtelier},
++		{raw: "bento", want: constants.StorefrontTemplateBento},
++		{raw: "  bento  ", want: constants.StorefrontTemplateBento},
+ 		{raw: "unknown", want: constants.StorefrontTemplateClassic},
+ 	}
+ 	for _, tc := range cases {
+diff --git a/internal/modules/catalog/product/transport/presenter/product.go b/internal/modules/catalog/product/transport/presenter/product.go
+index 48def1a..a28a0c7 100644
+--- a/internal/modules/catalog/product/transport/presenter/product.go
++++ b/internal/modules/catalog/product/transport/presenter/product.go
+@@ -1,6 +1,7 @@
+ package presenter
+ 
+ import (
++	"github.com/dujiao-next/internal/shared/catalogthumb"
+ 	"time"
+ 
+ 	categorypresenter "github.com/dujiao-next/internal/modules/catalog/category/transport/presenter"
+@@ -132,3 +133,48 @@ type MemberLevelPrice struct {
+ 	SKUID         uint         `json:"sku_id"`
+ 	PriceAmount   money.Amount `json:"price_amount"`
+ }
++
++type cardSKU struct {
++	ID        uint          `json:"id"`
++	IsActive  bool          `json:"is_active"`
++	Price     money.Amount  `json:"price_amount"`
++	Promotion *money.Amount `json:"promotion_price_amount,omitempty"`
++}
++type CatalogCard struct {
++	ID           uint                       `json:"id"`
++	CategoryID   uint                       `json:"category_id"`
++	Category     categorypresenter.Category `json:"category"`
++	Slug         string                     `json:"slug"`
++	Title        jsonmap.JSON               `json:"title"`
++	Description  jsonmap.JSON               `json:"description"`
++	Images       []string                   `json:"images"`
++	Price        money.Amount               `json:"price_amount"`
++	Promotion    *money.Amount              `json:"promotion_price_amount,omitempty"`
++	MemberPrices []MemberLevelPrice         `json:"member_prices,omitempty"`
++	SKUs         []cardSKU                  `json:"skus,omitempty"`
++	Fulfillment  string                     `json:"fulfillment_type"`
++	Stock        string                     `json:"stock_status"`
++	Mode         string                     `json:"stock_display_mode"`
++	Hidden       bool                       `json:"stock_quantity_hidden"`
++	SoldOut      bool                       `json:"is_sold_out"`
++	Manual       int                        `json:"manual_stock_available"`
++	Auto         int64                      `json:"auto_stock_available"`
++}
++
++func NewCatalogCard(p Product, host string) CatalogCard {
++	cat := p.Category
++	cat.Icon = catalogthumb.URL(cat.Icon, host)
++	row := CatalogCard{ID: p.ID, CategoryID: p.CategoryID, Category: cat, Slug: p.Slug, Title: p.Title, Description: p.Description,
++		Price: p.PriceAmount, Promotion: p.PromotionPriceAmount, MemberPrices: p.MemberPrices, Fulfillment: p.FulfillmentType,
++		Stock: p.StockStatus, Mode: p.StockDisplayMode, Hidden: p.StockQuantityHidden, SoldOut: p.IsSoldOut,
++		Manual: p.ManualStockAvailable, Auto: p.AutoStockAvailable}
++	if len(p.Images) > 0 {
++		row.Images = []string{catalogthumb.URL(p.Images[0], host)}
++	}
++	for _, sku := range p.SKUs {
++		if sku.IsActive {
++			row.SKUs = append(row.SKUs, cardSKU{ID: sku.ID, IsActive: true, Price: sku.PriceAmount, Promotion: sku.PromotionPriceAmount})
++		}
++	}
++	return row
++}
+diff --git a/scripts/ledger-thumbnails.py b/scripts/ledger-thumbnails.py
+new file mode 100644
+index 0000000..d38f84f
+--- /dev/null
++++ b/scripts/ledger-thumbnails.py
+@@ -0,0 +1,127 @@
++"""Build Ledger catalogue thumbnails without modifying product records or source files."""
++import argparse
++import hashlib
++import io
++import json
++import os
++from pathlib import Path
++import sqlite3
++import tempfile
++from urllib.parse import urlsplit
++
++from PIL import Image, ImageOps, ImageSequence
++
++SIZE = 108
++MAX_PIXELS = 18_000_000
++MAX_ANIMATED_PIXELS = 64_000_000
++VERSION = '108-webp-v1'
++
++
++def atomic_write(path, body):
++    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
++        tmp = Path(f.name)
++        try:
++            f.write(body)
++            f.flush()
++            os.fchmod(f.fileno(), 0o644)
++            os.replace(tmp, path)
++        finally:
++            tmp.unlink(missing_ok=True)
++
++
++def encode(data):
++    with Image.open(io.BytesIO(data)) as image:
++        if image.width * image.height > MAX_PIXELS or image.format not in ('JPEG', 'PNG', 'GIF', 'WEBP'):
++            return None
++        frames = []
++        times = []
++        loop = image.info.get('loop')
++        for frame in ImageSequence.Iterator(image):
++            if len(frames) >= 350 or (len(frames) + 1) * image.width * image.height > MAX_ANIMATED_PIXELS:
++                return None
++            view = ImageOps.exif_transpose(frame.convert('RGBA'))
++            view.thumbnail((SIZE, SIZE), Image.Resampling.LANCZOS)
++            frames.append(view)
++            times.append(frame.info.get('duration', 0))
++        out = io.BytesIO()
++        options = dict(lossless=True, method=4)
++        if len(frames) > 1:
++            options.update(lossless=False, quality=90, alpha_quality=100, save_all=True, append_images=frames[1:], duration=times,
++                           loop=(loop + 1 if image.format == 'GIF' and loop else loop) if loop is not None else 1)
++        frames[0].save(out, format='WEBP', **options)
++        return out.getvalue() if out.tell() < len(data) else None
++
++
++def public_sources(db):
++    for icon, in db.execute('SELECT icon FROM categories WHERE is_active=1 AND deleted_at IS NULL'):
++        yield icon
++    for images, in db.execute('SELECT images FROM products WHERE is_active=1 AND deleted_at IS NULL'):
++        try:
++            values = json.loads(images or '[]')
++            if isinstance(values, list) and values:
++                yield values[0]
++        except (ValueError, TypeError):
++            continue
++    for raw, in db.execute("SELECT value_json FROM settings WHERE key='site_config'"):
++        conf = json.loads(raw)
++        yield (conf.get('brand') or {}).get('site_icon')
++
++
++def generate(root, host):
++    uploads = (root / 'uploads').resolve()
++    out = uploads / 'ledger-thumbs'
++    state = root / 'ledger-cache'
++    out.mkdir(exist_ok=True)
++    state.mkdir(exist_ok=True)
++    manifest = state / 'thumbnails.json'
++    old = json.loads(manifest.read_text()) if manifest.exists() else {}
++    current = {}
++    memo = {}
++    converted = 0
++    with sqlite3.connect((root / 'db/dujiao.db').resolve().as_uri() + '?mode=ro', uri=True) as db:
++        paths = set(s for s in public_sources(db) if isinstance(s, str) and s)
++    for src in sorted(paths):
++        url = urlsplit(src)
++        if url.netloc and (url.netloc != host or url.scheme not in ('https', 'http')):
++            continue
++        key = '/' + url.path.lstrip('/')
++        if not key.startswith('/uploads/') or url.query or url.fragment:
++            continue
++        path = (root / key[1:]).resolve()
++        if uploads not in path.parents or out in path.parents:
++            continue
++        try:
++            info = path.stat()
++            if not path.is_file() or not 0 < info.st_size <= 16_000_000:
++                continue
++            signature = {'size': info.st_size, 'mtime': str(info.st_mtime_ns), 'version': VERSION}
++            cached = old.get(key, {})
++            if cached.get('stamp') == signature and (not cached['file'] or (out / cached['file']).is_file()):
++                current[key] = cached
++                continue
++            data = path.read_bytes()
++            digest = hashlib.sha256(data).hexdigest()
++            if digest not in memo:
++                name = hashlib.sha256((VERSION + digest).encode()).hexdigest() + '.webp'
++                if not (out / name).is_file():
++                    result = encode(data)
++                    if result:
++                        atomic_write(out / name, result)
++                        converted += 1
++                    else:
++                        name = ''
++                memo[digest] = name
++            current[key] = {'stamp': signature, 'file': memo[digest]}
++        except (OSError, ValueError, Image.DecompressionBombError):
++            continue
++    if current != old or not manifest.exists():
++        atomic_write(manifest, json.dumps(current, separators=(',', ':')).encode())
++    print('thumbnail sources:', len(current), 'optimized:', sum(bool(v['file']) for v in current.values()), 'new images:', converted)
++
++
++if __name__ == '__main__':
++    p = argparse.ArgumentParser()
++    p.add_argument('root', type=Path)
++    p.add_argument('--host', default='')
++    args = p.parse_args()
++    generate(args.root, args.host)
+diff --git a/internal/modules/settings/transport/http/public/handler.go b/internal/modules/settings/transport/http/public/handler.go
+index d65c925..42ffe29 100644
+--- a/internal/modules/settings/transport/http/public/handler.go
++++ b/internal/modules/settings/transport/http/public/handler.go
+@@ -2,6 +2,7 @@ package publicconfighttp
+ 
+ import (
+ 	"context"
++	"github.com/dujiao-next/internal/shared/catalogthumb"
+ 	"strings"
+ 	"time"
+ 
+@@ -144,7 +145,7 @@ func (h *Handler) GetConfig(c *gin.Context) {
+ 	if hit, err := h.cache.GetJSON(c.Request.Context(), cacheKey, &cached); err == nil && hit {
+ 		cached["server_time"] = time.Now().UnixMilli()
+ 		cached["app_version"] = version.Version
+-		response.Success(c, cached)
++		sendStorefrontConfig(c, cached)
+ 		return
+ 	}
+ 
+@@ -243,6 +244,16 @@ func (h *Handler) GetConfig(c *gin.Context) {
+ 	_ = h.cache.SetJSON(c.Request.Context(), cacheKey, data, publicConfigCacheTTL)
+ 	data["server_time"] = time.Now().UnixMilli()
+ 	data["app_version"] = version.Version
++	sendStorefrontConfig(c, data)
++}
++func sendStorefrontConfig(c *gin.Context, data map[string]interface{}) {
++	if brand, ok := data["brand"].(map[string]interface{}); ok {
++		if icon, ok := brand["site_icon"].(string); ok && icon != "" {
++			if thumb := catalogthumb.URL(icon, c.Request.Host); thumb != icon {
++				data["site_icon_thumbnail"] = thumb
++			}
++		}
++	}
+ 	response.Success(c, data)
+ }
+ 
+diff --git a/frontend/user/src/stores/app.ts b/frontend/user/src/stores/app.ts
+index b338621..387a683 100644
+--- a/frontend/user/src/stores/app.ts
++++ b/frontend/user/src/stores/app.ts
+@@ -16,7 +16,7 @@ export const useAppStore = defineStore('app', () => {
+     // 服务器与客户端的时间偏移量（毫秒），serverTime = clientTime + offset
+     const serverTimeOffset = ref(0)
+     const siteIconHref = computed(() => {
+-        const siteIcon = String(config.value?.brand?.site_icon || '').trim()
++        const siteIcon = String(config.value?.site_icon_thumbnail || config.value?.brand?.site_icon || '').trim()
+         return siteIcon ? getImageUrl(siteIcon) : '/dj.svg'
+     })
+     const isResellerTenant = computed(() => {
+@@ -69,17 +69,25 @@ export const useAppStore = defineStore('app', () => {
+     }
+ 
+     // 加载全局配置
+-    const loadConfig = async (force = false) => {
+-        if (config.value && !force) {
++    let fetchedAt = 0
++    let pendingConfig: Promise<void> | undefined
++    const loadConfig = async (force = false, maxAge = Infinity) => {
++        if (pendingConfig) return pendingConfig
++        if (config.value && !force && Date.now() - fetchedAt < maxAge) {
+             applySEO()
+             applyCustomScripts(config.value?.scripts)
+             return
+         }
++        pendingConfig = refreshConfig(force).finally(() => { pendingConfig = undefined })
++        return pendingConfig
++    }
++    const refreshConfig = async (force: boolean) => {
+         if (!force) loading.value = true
+         try {
+             const requestTime = Date.now()
+             const response = await configAPI.get()
+             config.value = response.data.data
++            fetchedAt = Date.now()
+             // 计算服务器与客户端的时间偏移量
+             if (config.value?.server_time) {
+                 const responseTime = Date.now()
+diff --git a/frontend/user/src/composables/useLogin.ts b/frontend/user/src/composables/useLogin.ts
+index dcbd019..b950387 100644
+--- a/frontend/user/src/composables/useLogin.ts
++++ b/frontend/user/src/composables/useLogin.ts
+@@ -430,7 +430,7 @@ export function useLogin() {
+   }
+ 
+   onMounted(async () => {
+-    await appStore.loadConfig(true)
++    await appStore.loadConfig(false, 30_000)
+     const win = window as Window & Record<string, any>
+     win[telegramCallbackName] = handleTelegramAuth
+     renderTelegramWidget()
+diff --git a/frontend/user/src/composables/useRegister.ts b/frontend/user/src/composables/useRegister.ts
+index 8cfde70..8211a93 100644
+--- a/frontend/user/src/composables/useRegister.ts
++++ b/frontend/user/src/composables/useRegister.ts
+@@ -238,7 +238,7 @@ export function useRegister() {
+   const handleRegister = debounceAsync(performRegister, 200)
+ 
+   onMounted(async () => {
+-    await appStore.loadConfig(true)
++    await appStore.loadConfig(false, 30_000)
+   })
+ 
+   return {
+diff --git a/frontend/user/src/composables/useForgot.ts b/frontend/user/src/composables/useForgot.ts
+index 933442b..e602b6b 100644
+--- a/frontend/user/src/composables/useForgot.ts
++++ b/frontend/user/src/composables/useForgot.ts
+@@ -137,7 +137,7 @@ export function useForgot() {
+   const handleReset = debounceAsync(performReset, 200)
+ 
+   onMounted(async () => {
+-    await appStore.loadConfig(true)
++    await appStore.loadConfig(false, 30_000)
+   })
+ 
+   return {

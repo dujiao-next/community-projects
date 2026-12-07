@@ -1,0 +1,22 @@
+/* Bento 原型的样式规则，限定在该店面启用时。 */
+    :where(html:has([data-storefront="bento"]))::-webkit-scrollbar,
+    :where([data-storefront="bento"]) ::-webkit-scrollbar { width: 6px; height: 6px; }
+    :where(html:has([data-storefront="bento"]))::-webkit-scrollbar-track,
+    :where([data-storefront="bento"]) ::-webkit-scrollbar-track { background: transparent; }
+    :where(html:has([data-storefront="bento"]))::-webkit-scrollbar-thumb,
+    :where([data-storefront="bento"]) ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    :where(html:has([data-storefront="bento"]))::-webkit-scrollbar-thumb:hover,
+    :where([data-storefront="bento"]) ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+    :where([data-storefront="bento"]) .no-scrollbar::-webkit-scrollbar { display: none; }
+    :where([data-storefront="bento"]) .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    :where([data-storefront="bento"]) .obsidian-sheen {
+      background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.12) 0%, transparent 75%);
+    }
+    :where([data-storefront="bento"]) .drawer-transition {
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  
+
+[data-storefront="bento"] .shadow-bento { box-shadow: 0 4px 20px -2px rgba(11, 13, 18, 0.05); }
+[data-storefront="bento"] .shadow-obsidian { box-shadow: 0 10px 30px -5px rgba(17, 19, 24, 0.25); }
+[data-storefront="bento"] .shadow-cta { box-shadow: 0 4px 14px 0 rgba(255, 79, 23, 0.35); }
