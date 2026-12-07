@@ -1,0 +1,118 @@
+
+    html:has([data-storefront="bento"]) {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body:has([data-storefront="bento"]) {
+      background-color: #F7F8FA;
+      color: #0B0D12;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* Rich-text links can also carry an inline underline from the editor. */
+    body:has([data-storefront="bento"]) a {
+      text-decoration-line: none !important;
+    }
+
+    html.dark:has([data-storefront="bento"]) body {
+      background-color: #0B0D12;
+      color: #F1F5F9;
+    }
+
+    :where([data-storefront="bento"]) .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    :where([data-storefront="bento"]) .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    :where([data-storefront="bento"]) .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Bento 卡片基础面板 */
+    :where([data-storefront="bento"]) .bento-panel {
+      background-color: #FFFFFF;
+      border: 1px solid #E6E8EC;
+      border-radius: 18px;
+      box-shadow: 0 2px 12px rgba(11, 13, 18, 0.03), 0 1px 2px rgba(11, 13, 18, 0.02);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    html.dark:has([data-storefront="bento"]) .bento-panel {
+      background-color: #151821;
+      border-color: rgba(255, 255, 255, 0.08);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    /* 曜石黑工具卡光泽 */
+    :where([data-storefront="bento"]) .obsidian-sheen {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0) 100%);
+    }
+
+    /* 左侧抽屉滑入动效 */
+    @keyframes slideInLeft {
+      from { transform: translateX(-100%); }
+      to { transform: translateX(0); }
+    }
+    :where([data-storefront="bento"]) .animate-drawer-left {
+      animation: slideInLeft 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    :where([data-storefront="bento"]) .animate-fade {
+      animation: fadeIn 0.18s ease forwards;
+    }
+
+    /* 黑夜模式全局表单与文本增强对比度 */
+    html.dark:has([data-storefront="bento"]) .text-\[\#0B0D12\] {
+      color: #F1F5F9;
+    }
+    html.dark:has([data-storefront="bento"]) .text-\[\#64748B\] {
+      color: #94A3B8;
+    }
+    html.dark:has([data-storefront="bento"]) .bg-white {
+      background-color: #151821;
+    }
+    html.dark:has([data-storefront="bento"]) .bg-\[\#F7F8FA\],
+    html.dark:has([data-storefront="bento"]) .bg-\[\#FAFBFD\] {
+      background-color: #1A1D27;
+    }
+    html.dark:has([data-storefront="bento"]) .bg-\[\#ECEEF2\] {
+      background-color: rgba(255, 255, 255, 0.1);
+    }
+    html.dark:has([data-storefront="bento"]) .border-\[\#E6E8EC\],
+    html.dark:has([data-storefront="bento"]) .border-\[\#F0F2F5\] {
+      border-color: rgba(255, 255, 255, 0.09);
+    }
+    html.dark:has([data-storefront="bento"]) .divide-\[\#F0F2F5\] > :not([hidden]) ~ :not([hidden]) {
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+    html.dark:has([data-storefront="bento"]) .bento-panel input,
+    html.dark:has([data-storefront="bento"]) .bento-panel select,
+    html.dark:has([data-storefront="bento"]) .bento-panel textarea {
+      background-color: #1A1D27;
+      color: #F1F5F9;
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+  
+[data-storefront="bento"] {
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+:where([data-storefront="bento"]) .shadow-bento {
+  box-shadow: 0 2px 12px rgba(11, 13, 18, 0.03), 0 1px 2px rgba(11, 13, 18, 0.02);
+}
+:where([data-storefront="bento"]) .shadow-obsidian {
+  box-shadow: 0 14px 34px rgba(11, 13, 18, 0.16), 0 2px 6px rgba(11, 13, 18, 0.08);
+}
+:where([data-storefront="bento"]) .shadow-cta {
+  box-shadow: 0 4px 14px rgba(255, 79, 23, 0.30);
+}
